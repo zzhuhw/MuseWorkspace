@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Muse 可视化工作台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f2ed; --surface:#ffffff; --surface2:#ece9e1; --ink:#16181d; --muted:#5b5f6a; --line:#ddd8cc;
+  --accent:#0f766e; --accent2:#b7791f; --screen:#070b14; --screen-ink:#f8fafc; --good:#16a34a;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0e1116; --surface:#171b22; --surface2:#1f242e; --ink:#eef1f5; --muted:#9aa3b2; --line:#2a303c; --accent:#2dd4bf; --accent2:#eab308; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans SC",system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.6}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 18px 48px}
+.topbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;padding:10px 0 18px;border-bottom:2px solid var(--ink)}
+.topbar h1{font-size:28px;line-height:1.15;margin:0;font-weight:900;letter-spacing:-.02em}
+.topbar p{margin:6px 0 0;color:var(--muted);font-size:14px;max-width:620px}
+.live-badge{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--surface);padding:8px 11px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;min-height:36px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 18%, transparent)}
+/* BIG SCREEN */
+.screen-section{margin-top:22px}
+.section-label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.section-label h2{font-size:18px;margin:0;font-weight:900}
+.section-label span{font-size:13px;color:var(--muted)}
+.wall{background:var(--screen);color:var(--screen-ink);border-radius:10px;overflow:hidden;border:6px solid #111827;box-shadow:0 18px 40px rgba(0,0,0,.22)}
+.wall-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px 18px 6px;font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#94a3b8}
+.wall-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:0}
+.metric{padding:18px 18px 20px;border-top:1px solid #1e293b}
+.metric+.metric{border-left:1px solid #1e293b}
+.metric small{display:block;font-size:12px;letter-spacing:.08em;color:#cbd5e1;font-weight:700}
+.metric strong{display:block;font-family:"JetBrains Mono",monospace;font-weight:800;font-size:clamp(38px,6.2vw,72px);line-height:1;letter-spacing:-.04em;margin:8px 0 6px;color:#fff;white-space:nowrap}
+.metric strong em{font-style:normal;font-size:.45em;color:#5eead4}
+.metric p{margin:0;font-size:12px;color:#94a3b8}
+.wall-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:12px 18px 16px;border-top:1px solid #1e293b;font-size:12px;color:#94a3b8}
+.wall-foot b{color:#e2e8f0}
+.progress{height:4px;background:#1e293b}
+.progress i{display:block;height:100%;background:#2dd4bf;width:0%;transition:width .3s linear}
+.screen-meta{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.screen-meta div{background:var(--surface);border:1px solid var(--line);padding:11px 12px;border-radius:10px}
+.screen-meta b{display:block;font-size:13px}
+.screen-meta span{font-size:12px;color:var(--muted)}
+/* BUILDING */
+.building{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.building-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.building-head h2{margin:0;font-size:18px}
+.building-head p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.floor-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.floor-tabs button{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);font-weight:700;cursor:pointer;color:var(--ink)}
+.floor-tabs button.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.floor{padding:16px;border-bottom:1px solid var(--line);transition:opacity .25s, background .25s}
+.floor.dim{opacity:.38}
+.floor:last-child{border-bottom:none}
+.floor-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.floor-top h3{margin:0;font-size:16px}
+.floor-top h3 span{font-family:"JetBrains Mono",monospace;font-size:12px;background:var(--accent);color:#fff;padding:3px 7px;border-radius:6px;vertical-align:2px;margin-right:8px}
+.tag{font-size:12px;font-weight:700;padding:6px 9px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+@media (prefers-color-scheme: dark){.tag{background:#422006;color:#fde68a;border-color:#713f12}}
+.rooms{display:grid;gap:8px}
+.r1{grid-template-columns:1.1fr 2.4fr .9fr .7fr}
+.r2{grid-template-columns:1fr 1fr 1.5fr .7fr 1fr}
+.r3{grid-template-columns:2.6fr 1.2fr}
+.room{border:1.5px solid var(--line);background:var(--surface2);border-radius:10px;padding:12px;min-height:92px}
+.room b{font-size:14px;display:block}
+.room p{margin:4px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+.room.glass{background:linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), var(--surface2));border-color:color-mix(in srgb, var(--accent) 45%, var(--line))}
+.room.darkroom{background:#111827;color:#e5e7eb;border-color:#111827}
+.room.darkroom p{color:#9ca3af}
+.stairs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.stair{border:1px dashed color-mix(in srgb, var(--accent) 55%, var(--line));border-radius:8px;padding:9px 12px;font-size:12px;font-weight:700;text-align:center;color:var(--accent);background:color-mix(in srgb, var(--accent) 6%, var(--surface))}
+.work-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.work-grid span{font-size:11px;font-weight:700;text-align:center;padding:7px 4px;background:var(--surface);border:1px solid var(--line);border-radius:7px}
+.subgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
+.subgrid span{font-size:11px;font-weight:700;text-align:center;padding:7px 4px;background:var(--surface);border:1px solid var(--line);border-radius:7px}
+/* ROUTE */
+.route-wrap{display:grid;grid-template-columns:1.35fr .85fr;gap:14px;margin-top:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h2{margin:0 0 6px;font-size:18px}
+.card>p{margin:0 0 14px;color:var(--muted);font-size:13px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.steps li{display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);transition:all .25s}
+.steps li.active{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 12%, var(--surface));transform:translateX(3px)}
+.steps li.done{opacity:.65}
+.num{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:800}
+.steps b{font-size:14px;display:block}
+.steps span{font-size:12px;color:var(--muted)}
+.btn{min-height:44px;padding:10px 18px;border:none;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:800;cursor:pointer;font-size:14px;width:100%;margin-top:12px}
+.btn:active{transform:scale(.99)}
+.tea{border-left:4px solid var(--accent2);background:color-mix(in srgb, var(--accent2) 8%, var(--surface));padding:12px;border-radius:0 10px 10px 0;font-size:13px}
+.tea b{display:block;margin-bottom:4px}
+/* PROJECTS */
+.projects{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.proj{display:block;text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-height:118px}
+.proj:hover{border-color:var(--ink)}
+.proj small{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.proj b{display:block;font-size:17px;margin:6px 0 4px}
+.proj p{margin:0;font-size:12px;color:var(--muted)}
+.proj .go{margin-top:10px;font-size:12px;font-weight:800;color:var(--accent)}
+/* CHECK */
+.checks{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.checks li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:13px}
+.checks li b{display:flex;gap:8px;align-items:center;margin-bottom:6px;font-size:14px}
+.check{width:22px;height:22px;border-radius:50%;background:var(--good);color:#fff;display:grid;place-items:center;font-size:13px;flex:0 0 22px}
+footer{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+@media(max-width:820px){
+  .wall-grid{grid-template-columns:1fr 1fr}
+  .metric:nth-child(3){border-left:none}
+  .metric{border-top:1px solid #1e293b}
+  .metric strong{font-size:44px}
+  .screen-meta{grid-template-columns:1fr 1fr}
+  .r1,.r2,.r3{grid-template-columns:1fr 1fr}
+  .route-wrap{grid-template-columns:1fr}
+  .projects{grid-template-columns:1fr 1fr}
+  .checks{grid-template-columns:1fr}
+  .topbar h1{font-size:24px}
+}
+@media(max-width:480px){
+  .projects{grid-template-columns:1fr}
+  .r1,.r2,.r3{grid-template-columns:1fr}
+  .work-grid{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div>
+      <h1>Muse 可视化工作台<br>三层数字总部</h1>
+      <p>一楼执行、二楼运营、三楼董事长专属。大屏通高后墙、双玻璃楼梯贯通三层，巡场与茶歇动线固定可循。</p>
+    </div>
+    <div class="live-badge">
+      <span class="pill"><span class="dot"></span> 演示数据 · 前端模拟</span>
+      <span class="pill" id="todayLabel">每日自动更新</span>
+      <span class="pill">纯静态 · GitHub + Cloudflare Pages</span>
+    </div>
+  </header>
+
+  <!-- BIG SCREEN -->
+  <section class="screen-section" aria-label="大堂大屏">
+    <div class="section-label"><h2>一楼大堂 · 通高大屏</h2><span>挑高大堂后墙 · 屏前挑空无遮挡 · 无人物遮挡</span></div>
+    <div class="wall" id="wall">
+      <div class="wall-head"><span>MUSE HQ — DEMO WALL · 演示数据</span><span id="clock">--:--:--</span><span>2048 × 860</span></div>
+      <div class="wall-grid">
+        <div class="metric"><small>在线数字员工</small><strong id="m1">24</strong><p>六线全员在岗</p></div>
+        <div class="metric"><small>今日任务完成</small><strong id="m2">186</strong><p>含执行 / 质检 / 交付</p></div>
+        <div class="metric"><small>今日 Token 吞吐</small><strong><span id="m3">48.6</span><em> M</em></strong><p>演示汇总 · 待接入网关后替换</p></div>
+        <div class="metric"><small>系统健康度</small><strong><span id="m4">99.2</span><em> %</em></strong><p>演示值 · 网关 / Orca / 工具链</p></div>
+      </div>
+      <div class="progress"><i id="refreshBar"></i></div>
+      <div class="wall-foot"><span>数据 <b>10 秒刷新</b> · 下次刷新 <b id="countdown">10s</b></span><span>最后更新 <b id="lastUpdate">—</b> · <b id="dateLabel">—</b></span></div>
+    </div>
+    <div class="screen-meta">
+      <div><b>16.9 m × 7.1 m</b><span>通高墙面尺寸</span></div>
+      <div><b>2048 × 860</b><span>绘制分辨率 · 2.38:1</span></div>
+      <div><b>加大加粗 · 高对比</b><span>手机竖屏截图可清晰读取</span></div>
+      <div><b>屏前 3 秒停留</b><span>巡视镜头正对大屏定格</span></div>
+    </div>
+  </section>
+
+  <!-- BUILDING -->
+  <section class="building" aria-label="三层空间">
+    <div class="building-head">
+      <div><h2>三层企业总部空间</h2><p>点楼层聚焦查看 · 两座玻璃扶手楼梯贯通 1F — 3F</p></div>
+      <div class="floor-tabs">
+        <button data-floor="all" class="active">全部楼层</button>
+        <button data-floor="3">3F 董事长层</button>
+        <button data-floor="2">2F 运营层</button>
+        <button data-floor="1">1F 执行层</button>
+      </div>
+    </div>
+
+    <div class="floor" data-f="3">
+      <div class="floor-top"><h3><span>3F</span>董事长专属层</h3><span class="tag">整层无员工工位 ✓</span></div>
+      <div class="rooms r3">
+        <div class="room glass"><b>董事长办公室 · 玻璃大办公室</b><p>大班台居中 · 整面书柜墙 · 会客沙发区 · 茶室角。玻璃隔断通透，巡场从此门口出发、最终回到此收尾。</p></div>
+        <div class="room"><b>开敞露台</b><p>整层开放露台，无工位、无隔间。休憩与观景区，与办公室直接连通。</p></div>
+      </div>
+      <div class="stairs"><div class="stair">↕ 玻璃扶手楼梯 A · 3F ↔ 1F</div><div class="stair">↕ 玻璃扶手楼梯 B · 3F ↔ 1F</div></div>
+    </div>
+
+    <div class="floor" data-f="2">
+      <div class="floor-top"><h3><span>2F</span>运营层</h3><span style="font-size:12px;color:var(--muted)">总经理 · 会议 · 研发 · 吧台 · 直播间 — 茶歇固定上二楼</span></div>
+      <div class="rooms r2">
+        <div class="room"><b>总经理办公室</b><p>巡场二楼第一站，运营决策中枢。</p></div>
+        <div class="room"><b>会议室</b><p>评审与对齐会议，玻璃隔断。</p></div>
+        <div class="room"><b>研发区</b><p>技术、质检与 Bazi 三组并置协作。</p><div class="subgrid"><span>技术</span><span>质检</span><span>Bazi</span></div></div>
+        <div class="room"><b>吧台</b><p>茶歇动线终点，咖啡与简餐。</p></div>
+        <div class="room darkroom"><b>● 直播间</b><p>隔音直播间，补光与提词齐备。</p></div>
+      </div>
+    </div>
+
+    <div class="floor" data-f="1">
+      <div class="floor-top"><h3><span>1F</span>大堂 + 执行层</h3><span style="font-size:12px;color:var(--muted)">通高大屏在后墙 · 屏前挑空</span></div>
+      <div class="rooms r1">
+        <div class="room"><b>前台 / 沙发区</b><p>接待前台 + 会客沙发，大堂挑高，抬头即见通高大屏。</p></div>
+        <div class="room"><b>六线工位区 · 间距拉大</b><p>六条业务线宽间距排布，过道通畅，不拥挤。</p><div class="work-grid"><span>01 策略线</span><span>02 内容线</span><span>03 技术线</span><span>04 运营线</span><span>05 质检线</span><span>06 增长线</span></div></div>
+        <div class="room darkroom"><b>▶ TikTok 角落</b><p>保留短视频拍摄角，环形灯与背景墙。</p></div>
+        <div class="room"><b>茶水台</b><p>一楼简易茶水，正式茶歇请上二楼吧台。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROUTE + PROJECTS -->
+  <div class="route-wrap">
+    <section class="card">
+      <h2>巡场动线</h2>
+      <p>从三楼办公室门口出发，完整走完一圈回到三楼收尾。大屏站自动停留 3 秒。</p>
+      <ol class="steps" id="steps">
+        <li><span class="num">1</span><div><b>三楼 · 董事长办公室门口出发</b><span>起点 — 玻璃楼梯下行</span></div></li>
+        <li><span class="num">2</span><div><b>一楼 · 六线工位区</b><span>查看执行层在岗与产出</span></div></li>
+        <li data-screen="1"><span class="num">3</span><div><b>一楼 · 正对大屏停留 3 秒</b><span id="screenStepNote">仅显示屏幕 · 四个主数字</span></div></li>
+        <li><span class="num">4</span><div><b>二楼 · 总经理办公室 → 吧台 → 直播间 → 研发区</b><span>按序巡视运营层</span></div></li>
+        <li><span class="num">5</span><div><b>返回三楼 · 董事长办公室收尾</b><span>闭环结束</span></div></li>
+      </ol>
+      <button class="btn" id="patrolBtn">▶ 开始巡场演示</button>
+    </section>
+    <aside class="card">
+      <h2>茶歇动线</h2>
+      <p>固定路线，不在一楼停留。</p>
+      <div class="tea"><b>任意楼层 → 玻璃楼梯 → 二楼吧台</b>茶歇统一上二楼吧台，一楼仅设茶水台作临时取水。</div>
+      <h2 style="margin-top:20px">部署说明</h2>
+      <p style="margin-bottom:0">本页为纯静态单文件：推送到 GitHub 仓库后，在 Cloudflare Pages 选该仓库、构建命令留空、输出目录填 <b>/</b> 即可上线。数据刷新由前端脚本完成，无后端依赖。</p>
+    </aside>
+  </div>
+
+  <section style="margin-top:26px">
+    <div class="section-label"><h2>一楼执行层 · 项目链接区</h2><span>大屏旁 / 工位区 — 点击直达 GitHub</span></div>
+    <div class="projects">
+      <a class="proj" href="https://github.com/openai/codex" target="_blank" rel="noopener"><small>GitHub · OpenAI</small><b>Codex</b><p>openai/codex — 编码智能体</p><div class="go">打开仓库 →</div></a>
+      <a class="proj" href="https://github.com/stablyai/orca" target="_blank" rel="noopener"><small>GitHub · Stably AI</small><b>Orca</b><p>stablyai/orca — 并行工位编排</p><div class="go">打开仓库 →</div></a>
+      <a class="proj" href="https://github.com/anomalyco/opencode" target="_blank" rel="noopener"><small>GitHub · Anomaly</small><b>OpenCode</b><p>anomalyco/opencode — 编码工位</p><div class="go">打开仓库 →</div></a>
+      <a class="proj" href="https://github.com/sdbzd/agent-harbor" target="_blank" rel="noopener"><small>GitHub · HW</small><b>Agent Harbor</b><p>sdbzd/agent-harbor — 模型网关</p><div class="go">打开仓库 →</div></a>
+    </div>
+  </section>
+
+  <section style="margin-top:26px">
+    <div class="section-label"><h2>验收校验</h2><span>按建前标准逐项核对</span></div>
+    <ul class="checks">
+      <li><b><span class="check">✓</span>三层结构清晰</b>1F 执行 / 2F 运营 / 3F 董事长专属，楼层标签与功能分区一一对应，双玻璃楼梯贯通。</li>
+      <li><b><span class="check">✓</span>大屏数字可辨</b>2048×860 画幅、四个主数字等宽粗体高对比，手机端自动 2×2 排布，竖屏截图仍可清晰读取。</li>
+      <li><b><span class="check">✓</span>三楼无工位 · 动线完整</b>3F 仅办公室 + 露台；巡场 3F 出发 → 1F 工位 → 大屏停 3 秒 → 2F 四站 → 回 3F 收尾。</li>
+    </ul>
+  </section>
+
+  <footer><span>Muse 可视化工作台 · 三层数字总部</span><span id="footDate"></span></footer>
+</div>
+<script>
+(function(){
+  var now=new Date();
+  var dateStr=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+  document.getElementById("dateLabel").textContent=dateStr+" 每日更新";
+  document.getElementById("todayLabel").textContent="📅 "+dateStr+" · 每日自动更新";
+  document.getElementById("footDate").textContent="数据日期 "+dateStr+" · 10 秒刷新";
+  function tickClock(){var d=new Date();document.getElementById("clock").textContent=d.toLocaleTimeString("zh-CN",{hour12:false});}
+  tickClock(); setInterval(tickClock,1000);
+  var state={m1:24,m2:186,m3:48.6,m4:99.2};
+  var remain=10;
+  function refresh(){
+    state.m2+=Math.floor(Math.random()*4);
+    state.m3=+(state.m3+(Math.random()*1.4)).toFixed(1);
+    state.m4=Math.max(98.6,Math.min(99.9,+(state.m4+(Math.random()-.5)*.3).toFixed(1)));
+    document.getElementById("m1").textContent=state.m1;
+    document.getElementById("m2").textContent=state.m2;
+    document.getElementById("m3").textContent=state.m3.toFixed(1);
+    document.getElementById("m4").textContent=state.m4.toFixed(1);
+    document.getElementById("lastUpdate").textContent=new Date().toLocaleTimeString("zh-CN",{hour12:false});
+    remain=10;
+  }
+  document.getElementById("lastUpdate").textContent=new Date().toLocaleTimeString("zh-CN",{hour12:false});
+  setInterval(function(){
+    remain--; if(remain<0){refresh();}
+    document.getElementById("countdown").textContent=Math.max(0,remain)+"s";
+    document.getElementById("refreshBar").style.width=((10-Math.max(0,remain))/10*100)+"%";
+  },1000);
+  // floor tabs
+  var tabs=document.querySelectorAll(".floor-tabs button");
+  var floors=document.querySelectorAll(".floor");
+  tabs.forEach(function(btn){btn.addEventListener("click",function(){
+    tabs.forEach(function(b){b.classList.remove("active")}); btn.classList.add("active");
+    var f=btn.getAttribute("data-floor");
+    floors.forEach(function(fl){ fl.classList.toggle("dim", !(f==="all"||fl.getAttribute("data-f")===f)); });
+  });});
+  // patrol
+  var patrolBtn=document.getElementById("patrolBtn");
+  var items=document.querySelectorAll("#steps li");
+  var running=false;
+  function wait(ms){return new Promise(function(r){setTimeout(r,ms)});}
+  patrolBtn.addEventListener("click", async function(){
+    if(running) return; running=true; patrolBtn.textContent="巡场中…";
+    items.forEach(function(li){li.classList.remove("active","done")});
+    for(var i=0;i<items.length;i++){
+      items[i].classList.add("active");
+      if(items[i].hasAttribute("data-screen")){
+        var note=document.getElementById("screenStepNote");
+        for(var s=3;s>=1;s--){ note.textContent="正对大屏停留中 · "+s+" 秒 — 仅显示屏幕"; await wait(1000); }
+        note.textContent="仅显示屏幕 · 四个主数字";
+        document.getElementById("wall").scrollIntoView({behavior:"smooth",block:"center"});
+      } else { await wait(1400); }
+      items[i].classList.remove("active"); items[i].classList.add("done");
+    }
+    patrolBtn.textContent="✓ 巡场完成 — 已返回三楼收尾（再点重走）"; running=false;
+  });
+})();
+</script>
+</body>
+</html>
