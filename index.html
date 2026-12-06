@@ -374,9 +374,11 @@
       function drawScreen(){
         sg.fillStyle = '#06121f'; sg.fillRect(0,0,2048,860);
         sg.strokeStyle = '#2a7db5'; sg.lineWidth = 6; sg.strokeRect(12,12,2024,836);
-        sg.fillStyle = '#7fd8f7'; sg.font = '700 76px "PingFang SC","Microsoft YaHei",sans-serif'; sg.textAlign='left';
-        sg.fillText('MUSE 总部 · 今日数据', 72, 116);
-        sg.fillStyle = '#476b84'; sg.font = '48px sans-serif'; sg.textAlign='right';
+        sg.fillStyle = '#7fd8f7'; sg.font = '700 72px "PingFang SC","Microsoft YaHei",sans-serif'; sg.textAlign='left';
+        sg.fillText('MUSE 总部 · 今日数据', 72, 96);
+        sg.fillStyle = '#f2faff'; sg.font = '700 44px "PingFang SC","Microsoft YaHei","Arial",sans-serif'; sg.textAlign='left';
+        sg.fillText(screenClockText, 72, 156);
+        sg.fillStyle = '#476b84'; sg.font = '44px sans-serif'; sg.textAlign='right';
         sg.fillText('2048 × 860 · 每日自动更新', 1976, 116);
         var cells = [
           { v: screenData.req.toLocaleString('en-US'), l:'今日请求' },
@@ -786,14 +788,21 @@
       }
 
       /* ================= 10s refresh ================= */
+      var screenClockText = '';
       function tickClock(){
         var d = new Date();
-        var hh = String(d.getHours()).padStart(2,'0'), mm = String(d.getMinutes()).padStart(2,'0');
+        var hh = String(d.getHours()).padStart(2,'0'), mm = String(d.getMinutes()).padStart(2,'0'), ss = String(d.getSeconds()).padStart(2,'0');
+        var y = d.getFullYear(), mo = String(d.getMonth()+1).padStart(2,'0'), da = String(d.getDate()).padStart(2,'0');
+        var wk = ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()];
+        screenClockText = y + '-' + mo + '-' + da + ' ' + wk + ' ' + hh + ':' + mm + ':' + ss;
         document.getElementById('clock').textContent = hh + ':' + mm;
       }
       tickClock();
       setInterval(function(){
         tickClock();
+        drawScreen();
+      }, 1000);
+      setInterval(function(){
         screenData.req += Math.floor(18 + Math.random()*60);
         screenData.tokens += Math.random()*0.03;
         screenData.ok = 98.9 + Math.random()*1.0;
