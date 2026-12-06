@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Muse 可视化工作台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f2ed; --surface:#ffffff; --surface2:#ece9e1; --ink:#16181d; --muted:#5b5f6a; --line:#ddd8cc;
+  --accent:#0f766e; --accent2:#b7791f; --screen:#070b14; --screen-ink:#f8fafc; --good:#16a34a;
+  --st-work:#0f766e; --st-pend:#b45309; --st-stuck:#dc2626; --st-done:#64748b;
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0e1116; --surface:#171b22; --surface2:#1f242e; --ink:#eef1f5; --muted:#9aa3b2; --line:#2a303c; --accent:#2dd4bf; --accent2:#eab308; --st-work:#2dd4bf; --st-pend:#fbbf24; --st-stuck:#f87171; --st-done:#94a3b8; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans SC",system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.6}
+a{color:inherit}
+button{font-family:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 18px 48px}
+.topbar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;padding:10px 0 18px;border-bottom:2px solid var(--ink)}
+.topbar h1{font-size:28px;line-height:1.15;margin:0;font-weight:900;letter-spacing:-.02em}
+.topbar p{margin:6px 0 0;color:var(--muted);font-size:14px;max-width:620px}
+.live-badge{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:700;border:1px solid var(--line);background:var(--surface);padding:8px 11px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;min-height:36px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 18%, transparent)}
+/* LIVE STATUS BAR */
+.livebar{position:sticky;top:0;z-index:40;margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+.livebar-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:13px}
+.live-dot{width:9px;height:9px;border-radius:50%;background:#dc2626;flex:0 0 9px;animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.45)}70%{box-shadow:0 0 0 7px rgba(220,38,38,0)}100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}}
+.livebar-top b{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.14em;color:#dc2626}
+.livebar-top span{color:var(--muted)}
+.livebar-top span b{font-family:inherit;font-size:13px;letter-spacing:0;color:var(--ink)}
+.fbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.fbtn{min-height:40px;padding:8px 13px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);font-weight:800;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.fbtn i{width:9px;height:9px;border-radius:50%;font-style:normal;flex:0 0 9px}
+.fbtn .n{font-family:"JetBrains Mono",monospace;font-weight:800}
+.fbtn[data-status="working"] i{background:var(--st-work)}
+.fbtn[data-status="pending"] i{background:var(--st-pend)}
+.fbtn[data-status="stuck"] i{background:var(--st-stuck)}
+.fbtn[data-status="done"] i{background:var(--st-done)}
+.fbtn.active{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.fbtn.active i{background:var(--bg)}
+/* BIG SCREEN */
+.screen-section{margin-top:22px}
+.section-label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.section-label h2{font-size:18px;margin:0;font-weight:900}
+.section-label span{font-size:13px;color:var(--muted)}
+.wall{background:var(--screen);color:var(--screen-ink);border-radius:10px;overflow:hidden;border:6px solid #111827;box-shadow:0 18px 40px rgba(0,0,0,.22);transition:box-shadow .3s}
+.wall.focus{box-shadow:0 0 0 4px var(--accent),0 18px 40px rgba(0,0,0,.22)}
+.wall-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px 18px 6px;font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#94a3b8}
+.wall-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:0}
+.metric{padding:18px 18px 20px;border-top:1px solid #1e293b}
+.metric+.metric{border-left:1px solid #1e293b}
+.metric small{display:block;font-size:12px;letter-spacing:.08em;color:#cbd5e1;font-weight:700}
+.metric strong{display:block;font-family:"JetBrains Mono",monospace;font-weight:800;font-size:clamp(38px,6.2vw,72px);line-height:1;letter-spacing:-.04em;margin:8px 0 6px;color:#fff;white-space:nowrap}
+.metric strong em{font-style:normal;font-size:.45em;color:#5eead4}
+.metric p{margin:0;font-size:12px;color:#94a3b8}
+.wall-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:12px 18px 16px;border-top:1px solid #1e293b;font-size:12px;color:#94a3b8}
+.wall-foot b{color:#e2e8f0}
+.progress{height:4px;background:#1e293b}
+.progress i{display:block;height:100%;background:#2dd4bf;width:0%;transition:width .3s linear}
+.screen-meta{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.screen-meta div{background:var(--surface);border:1px solid var(--line);padding:11px 12px;border-radius:10px}
+.screen-meta b{display:block;font-size:13px}
+.screen-meta span{font-size:12px;color:var(--muted)}
+/* BUILDING */
+.building{margin-top:28px;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.building-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.building-head h2{margin:0;font-size:18px}
+.building-head p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.floor-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.floor-tabs button{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface2);font-weight:700;cursor:pointer;color:var(--ink)}
+.floor-tabs button.active{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.floor{padding:16px;border-bottom:1px solid var(--line);transition:opacity .25s, background .25s}
+.floor.dim{opacity:.38}
+.floor:last-child{border-bottom:none}
+.floor-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.floor-top h3{margin:0;font-size:16px}
+.floor-top h3 span{font-family:"JetBrains Mono",monospace;font-size:12px;background:var(--accent);color:#fff;padding:3px 7px;border-radius:6px;vertical-align:2px;margin-right:8px}
+.tag{font-size:12px;font-weight:700;padding:6px 9px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #fde68a}
+@media (prefers-color-scheme: dark){.tag{background:#422006;color:#fde68a;border-color:#713f12}}
+.rooms{display:grid;gap:8px}
+.r1{grid-template-columns:1.1fr 2.4fr .9fr .7fr}
+.r2{grid-template-columns:1fr 1fr 1.5fr .7fr 1fr}
+.r3{grid-template-columns:2.6fr 1.2fr}
+.room{border:1.5px solid var(--line);background:var(--surface2);border-radius:10px;padding:12px;min-height:92px;transition:box-shadow .25s,opacity .25s}
+.room.focus{box-shadow:0 0 0 3px var(--accent)}
+.room b{font-size:14px;display:block}
+.room p{margin:4px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+.room.glass{background:linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), var(--surface2));border-color:color-mix(in srgb, var(--accent) 45%, var(--line))}
+.room.darkroom{background:#111827;color:#e5e7eb;border-color:#111827}
+.room.darkroom p{color:#9ca3af}
+.stairs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.stair{border:1px dashed color-mix(in srgb, var(--accent) 55%, var(--line));border-radius:8px;padding:9px 12px;font-size:12px;font-weight:700;text-align:center;color:var(--accent);background:color-mix(in srgb, var(--accent) 6%, var(--surface))}
+/* WORKSTATIONS */
+.ws-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.ws-stack{display:grid;gap:8px;margin-top:10px}
+.ws{position:relative;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 12px 12px;cursor:pointer;color:var(--ink);width:100%;transition:opacity .25s,box-shadow .25s,border-color .25s}
+.ws:hover{border-color:var(--ink)}
+.ws.focus{box-shadow:0 0 0 3px var(--accent);border-color:var(--accent)}
+.ws.dim{opacity:.32}
+.ws-head{display:flex;gap:10px;align-items:flex-start}
+.avatar{flex:0 0 44px;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;position:relative}
+.avatar svg{width:30px;height:30px}
+.avatar .sdot{position:absolute;right:-3px;bottom:-3px;width:12px;height:12px;border-radius:50%;border:2px solid var(--surface)}
+.ws-name{font-size:14px;font-weight:900;line-height:1.3}
+.ws-name small{display:block;font-size:12px;font-weight:700;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;margin-top:3px}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.chip.working{color:var(--st-work);background:color-mix(in srgb,var(--st-work) 12%, var(--surface))}
+.chip.pending{color:var(--st-pend);background:color-mix(in srgb,var(--st-pend) 14%, var(--surface))}
+.chip.stuck{color:var(--st-stuck);background:color-mix(in srgb,var(--st-stuck) 12%, var(--surface))}
+.chip.done{color:var(--st-done);background:color-mix(in srgb,var(--st-done) 14%, var(--surface))}
+.ws-task{font-size:12px;color:var(--muted);line-height:1.55;margin-top:8px}
+.bubble{position:relative;margin-top:9px;font-size:12px;font-weight:700;background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:6px 9px;line-height:1.45}
+.bubble::before{content:"";position:absolute;top:-5px;left:18px;width:9px;height:9px;background:var(--surface2);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+.ws.stuck{border-color:color-mix(in srgb,var(--st-stuck) 55%, var(--line))}
+.ws.pending{border-color:color-mix(in srgb,var(--st-pend) 55%, var(--line))}
+/* ROUTE */
+.route-wrap{display:grid;grid-template-columns:1.35fr .85fr;gap:14px;margin-top:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h2{margin:0 0 6px;font-size:18px}
+.card>p{margin:0 0 14px;color:var(--muted);font-size:13px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.steps li{display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface2);transition:all .25s}
+.steps li.active{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 12%, var(--surface));transform:translateX(3px)}
+.steps li.done{opacity:.65}
+.num{flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:800}
+.steps b{font-size:14px;display:block}
+.steps span{font-size:12px;color:var(--muted)}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.btn{min-height:44px;padding:10px 14px;border:none;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:800;cursor:pointer;font-size:14px}
+.btn.ghost{background:var(--surface);color:var(--st-stuck);border:1.5px solid color-mix(in srgb,var(--st-stuck) 60%, var(--line))}
+.btn:active{transform:scale(.99)}
+.btn:disabled{opacity:.55;cursor:default}
+.tea{border-left:4px solid var(--accent2);background:color-mix(in srgb, var(--accent2) 8%, var(--surface));padding:12px;border-radius:0 10px 10px 0;font-size:13px}
+.tea b{display:block;margin-bottom:4px}
+/* PROJECTS */
+.projects{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.proj{display:block;text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-height:118px}
+.proj:hover{border-color:var(--ink)}
+.proj small{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.proj b{display:block;font-size:17px;margin:6px 0 4px}
+.proj p{margin:0;font-size:12px;color:var(--muted)}
+.proj .go{margin-top:10px;font-size:12px;font-weight:800;color:var(--accent)}
+/* CHECK */
+.checks{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.checks li{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:13px}
+.checks li b{display:flex;gap:8px;align-items:center;margin-bottom:6px;font-size:14px}
+.check{width:22px;height:22px;border-radius:50%;background:var(--good);color:#fff;display:grid;place-items:center;font-size:13px;flex:0 0 22px}
+footer{margin-top:26px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+/* BOSS AVATAR */
+.boss{position:fixed;left:0;top:0;z-index:60;display:flex;flex-direction:column;align-items:center;pointer-events:none;transition:transform 1s cubic-bezier(.45,.05,.35,1);will-change:transform}
+.boss.noanim{transition:none}
+.boss .bfig{width:46px;height:46px;border-radius:50%;background:#111827;border:2.5px solid #f59e0b;display:grid;place-items:center;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.boss .bfig svg{width:28px;height:28px}
+.boss .blabel{margin-top:4px;font-size:11px;font-weight:900;background:#111827;color:#fde68a;padding:3px 9px;border-radius:999px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.boss .blegs{font-size:10px;color:var(--muted);font-weight:800;height:14px}
+/* DETAIL SHEET */
+.sheet{position:fixed;left:50%;bottom:14px;transform:translate(-50%,130%);width:min(680px,calc(100vw - 20px));z-index:70;background:var(--surface);border:1.5px solid var(--ink);border-radius:16px;box-shadow:0 18px 44px rgba(0,0,0,.28);padding:14px 16px;transition:transform .35s cubic-bezier(.3,.8,.35,1)}
+.sheet.open{transform:translate(-50%,0)}
+.sheet-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sheet-prog{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--accent)}
+.sheet-x{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:8px;min-width:36px;min-height:36px;font-size:15px;font-weight:800;cursor:pointer}
+.sheet-main{display:flex;gap:12px;margin-top:8px;align-items:flex-start}
+.sheet-main .avatar{flex-basis:52px;width:52px;height:52px}
+.sheet-main .avatar svg{width:36px;height:36px}
+.sheet h3{margin:0;font-size:17px;line-height:1.3}
+.sheet .task{font-size:13px;margin-top:5px}
+.sheet .recent{font-size:12px;color:var(--muted);margin-top:5px}
+.sheet .recent b{color:var(--ink)}
+.sheet-bar{height:5px;background:var(--surface2);border-radius:99px;margin-top:12px;overflow:hidden}
+.sheet-bar i{display:block;height:100%;background:var(--accent);width:0%;transition:width .4s}
+.sheet-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.sheet-actions button{min-height:40px;padding:8px 14px;border-radius:9px;font-weight:800;font-size:13px;cursor:pointer}
+.sa-main{background:var(--ink);color:var(--bg);border:none}
+.sa-sub{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+/* APPROVAL MODAL */
+.overlay{position:fixed;inset:0;z-index:80;background:rgba(10,12,16,.55);display:none;align-items:flex-end;justify-content:center;padding:0}
+.overlay.open{display:flex}
+.panel{background:var(--surface);color:var(--ink);width:min(620px,100vw);max-height:86vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px;animation:up .25s ease}
+@keyframes up{from{transform:translateY(16px);opacity:.6}to{transform:none;opacity:1}}
+@media(min-width:700px){.overlay{align-items:center;padding:18px}.panel{border-radius:18px}}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.panel-head h3{margin:0;font-size:18px}
+.panel-head p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+.appr{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--surface2)}
+.appr b{font-size:14px;display:block}
+.appr p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+.appr .from{font-size:11px;font-weight:800;color:var(--st-pend)}
+.appr-actions{display:flex;gap:8px;margin-top:10px}
+.appr-actions button{min-height:38px;padding:7px 16px;border-radius:9px;font-weight:800;font-size:13px;cursor:pointer}
+.ap-ok{background:var(--st-work);color:#fff;border:none}
+.ap-later{background:var(--surface);color:var(--ink);border:1.5px solid var(--line)}
+.appr.deferred{opacity:.55}
+.appr .state{font-size:12px;font-weight:800;margin-top:8px}
+.appr .state.ok{color:var(--st-work)}
+.appr .state.later{color:var(--muted)}
+.panel-empty{font-size:13px;color:var(--muted);padding:16px 0 6px;text-align:center}
+@media(max-width:820px){
+  .wall-grid{grid-template-columns:1fr 1fr}
+  .metric:nth-child(3){border-left:none}
+  .metric{border-top:1px solid #1e293b}
+  .metric strong{font-size:44px}
+  .screen-meta{grid-template-columns:1fr 1fr}
+  .r1,.r2,.r3{grid-template-columns:1fr 1fr}
+  .route-wrap{grid-template-columns:1fr}
+  .projects{grid-template-columns:1fr 1fr}
+  .checks{grid-template-columns:1fr}
+  .topbar h1{font-size:24px}
+  .ws-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:480px){
+  .projects{grid-template-columns:1fr}
+  .r1,.r2,.r3{grid-template-columns:1fr}
+  .ws-grid{grid-template-columns:1fr}
+  .btnrow{grid-template-columns:1fr}
+  .boss .bfig{width:40px;height:40px}
+}
+@media(prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div>
+      <h1>Muse 可视化工作台<br>三层数字总部</h1>
+      <p>一楼执行、二楼运营、三楼董事长专属。九名数字员工在岗，状态实时可见；巡视一圈、抓卡点、待拍板事项都在这一页处理。</p>
+    </div>
+    <div class="live-badge">
+      <span class="pill"><span class="dot"></span> 演示数据 · 前端模拟</span>
+      <span class="pill" id="todayLabel">每日自动更新</span>
+      <span class="pill">纯静态 · GitHub + Cloudflare Pages</span>
+    </div>
+  </header>
+
+  <!-- LIVE STATUS BAR -->
+  <section class="livebar" aria-label="实时状态栏">
+    <div class="livebar-top">
+      <span class="live-dot" aria-hidden="true"></span><b>LIVE</b>
+      <span>数据更新于 <b id="liveTime">--:--</b> · 共 <b id="liveTotal">9</b> 条线在岗 · 点任意工位看详情</span>
+    </div>
+    <div class="fbtns" id="fbtns">
+      <button class="fbtn" data-status="working"><i></i>正在干 <span class="n" data-count="working">0</span></button>
+      <button class="fbtn" data-status="pending"><i></i>等你拍板 <span class="n" data-count="pending">0</span></button>
+      <button class="fbtn" data-status="stuck"><i></i>卡住 <span class="n" data-count="stuck">0</span></button>
+      <button class="fbtn" data-status="done"><i></i>已收尾 <span class="n" data-count="done">0</span></button>
+    </div>
+  </section>
+
+  <!-- BIG SCREEN -->
+  <section class="screen-section" aria-label="大堂大屏">
+    <div class="section-label"><h2>一楼大堂 · 通高大屏</h2><span>挑高大堂后墙 · 屏前挑空无遮挡 · 无人物遮挡</span></div>
+    <div class="wall" id="wall">
+      <div class="wall-head"><span>MUSE HQ — DEMO WALL · 演示数据</span><span id="clock">--:--:--</span><span>2048 × 860</span></div>
+      <div class="wall-grid">
+        <div class="metric"><small>在线数字员工</small><strong id="m1">24</strong><p>六线全员在岗</p></div>
+        <div class="metric"><small>今日任务完成</small><strong id="m2">186</strong><p>含执行 / 质检 / 交付</p></div>
+        <div class="metric"><small>今日 Token 吞吐</small><strong><span id="m3">48.6</span><em> M</em></strong><p>演示汇总 · 待接入网关后替换</p></div>
+        <div class="metric"><small>系统健康度</small><strong><span id="m4">99.2</span><em> %</em></strong><p>演示值 · 网关 / Orca / 工具链</p></div>
+      </div>
+      <div class="progress"><i id="refreshBar"></i></div>
+      <div class="wall-foot"><span>数据 <b>10 秒刷新</b> · 下次刷新 <b id="countdown">10s</b></span><span>最后更新 <b id="lastUpdate">—</b> · <b id="dateLabel">—</b></span></div>
+    </div>
+    <div class="screen-meta">
+      <div><b>16.9 m × 7.1 m</b><span>通高墙面尺寸</span></div>
+      <div><b>2048 × 860</b><span>绘制分辨率 · 2.38:1</span></div>
+      <div><b>加大加粗 · 高对比</b><span>手机竖屏截图可清晰读取</span></div>
+      <div><b>屏前 3 秒停留</b><span>巡视镜头正对大屏定格</span></div>
+    </div>
+  </section>
+
+  <!-- BUILDING -->
+  <section class="building" aria-label="三层空间">
+    <div class="building-head">
+      <div><h2>三层企业总部空间</h2><p>点楼层聚焦查看 · 点工位看详情 · 两座玻璃扶手楼梯贯通 1F — 3F</p></div>
+      <div class="floor-tabs">
+        <button data-floor="all" class="active">全部楼层</button>
+        <button data-floor="3">3F 董事长层</button>
+        <button data-floor="2">2F 运营层</button>
+        <button data-floor="1">1F 执行层</button>
+      </div>
+    </div>
+
+    <div class="floor" data-f="3">
+      <div class="floor-top"><h3><span>3F</span>董事长专属层</h3><span class="tag">整层无员工工位 ✓</span></div>
+      <div class="rooms r3">
+        <div class="room glass" id="room-office"><b>董事长办公室 · 玻璃大办公室</b><p>大班台居中 · 整面书柜墙 · 会客沙发区 · 茶室角。玻璃隔断通透，巡视从此门口出发、最终回到此收尾。</p></div>
+        <div class="room"><b>开敞露台</b><p>整层开放露台，无工位、无隔间。休憩与观景区，与办公室直接连通。</p></div>
+      </div>
+      <div class="stairs"><div class="stair">↕ 玻璃扶手楼梯 A · 3F ↔ 1F</div><div class="stair">↕ 玻璃扶手楼梯 B · 3F ↔ 1F</div></div>
+    </div>
+
+    <div class="floor" data-f="2">
+      <div class="floor-top"><h3><span>2F</span>运营层</h3><span style="font-size:12px;color:var(--muted)">总经理 · 会议 · 研发 · 吧台 · 直播间 — 茶歇固定上二楼</span></div>
+      <div class="rooms r2">
+        <div class="room" id="room-gm"><b>总经理办公室</b><p>巡视二楼第一站，运营决策中枢。</p></div>
+        <div class="room"><b>会议室</b><p>评审与对齐会议，玻璃隔断。</p></div>
+        <div class="room"><b>研发区</b><p>技术、质检与 Bazi 三个数字员工工位，点工位看详情。</p><div class="ws-stack" id="wsGrid2f"></div></div>
+        <div class="room" id="room-bar"><b>吧台</b><p>茶歇动线终点，咖啡与简餐。</p></div>
+        <div class="room darkroom" id="room-live"><b>● 直播间</b><p>隔音直播间，补光与提词齐备。</p></div>
+      </div>
+    </div>
+
+    <div class="floor" data-f="1">
+      <div class="floor-top"><h3><span>1F</span>大堂 + 执行层</h3><span style="font-size:12px;color:var(--muted)">通高大屏在后墙 · 屏前挑空</span></div>
+      <div class="rooms r1">
+        <div class="room"><b>前台 / 沙发区</b><p>接待前台 + 会客沙发，大堂挑高，抬头即见通高大屏。</p></div>
+        <div class="room"><b>六线工位区 · 间距拉大</b><p>六条业务线各一名数字员工，点任意工位看详情（演示数据）。</p><div class="ws-grid" id="wsGrid1f"></div></div>
+        <div class="room darkroom"><b>▶ TikTok 角落</b><p>保留短视频拍摄角，环形灯与背景墙。</p></div>
+        <div class="room"><b>茶水台</b><p>一楼简易茶水，正式茶歇请上二楼吧台。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROUTE + PROJECTS -->
+  <div class="route-wrap">
+    <section class="card">
+      <h2>巡视动线</h2>
+      <p>董事长从三楼办公室门口出发，逐个工位巡视，完整走完一圈回到三楼收尾。大屏站自动停留 3 秒。</p>
+      <ol class="steps" id="steps">
+        <li><span class="num">1</span><div><b>三楼 · 董事长办公室门口出发</b><span>起点 — 玻璃楼梯下行</span></div></li>
+        <li><span class="num">2</span><div><b>一楼 · 六线工位逐个巡视</b><span>技术 → 抖音 → 码池 → 客服 → 内容 → 数据</span></div></li>
+        <li data-screen="1"><span class="num">3</span><div><b>一楼 · 正对大屏停留 3 秒</b><span id="screenStepNote">仅显示屏幕 · 四个主数字</span></div></li>
+        <li><span class="num">4</span><div><b>二楼 · 总经理 → 吧台 → 直播间 → 研发区三工位</b><span>按序巡视运营层</span></div></li>
+        <li><span class="num">5</span><div><b>返回三楼 · 董事长办公室收尾</b><span>闭环结束</span></div></li>
+      </ol>
+      <div class="btnrow">
+        <button class="btn" id="patrolBtn">▶ 巡视一圈</button>
+        <button class="btn ghost" id="stuckBtn">⚠ 抓卡点</button>
+      </div>
+    </section>
+    <aside class="card">
+      <h2>茶歇动线</h2>
+      <p>固定路线，不在一楼停留。</p>
+      <div class="tea"><b>任意楼层 → 玻璃楼梯 → 二楼吧台</b>茶歇统一上二楼吧台，一楼仅设茶水台作临时取水。</div>
+      <h2 style="margin-top:20px">部署说明</h2>
+      <p style="margin-bottom:0">本页为纯静态单文件：推送到 GitHub 仓库后，在 Cloudflare Pages 选该仓库、构建命令留空、输出目录填 <b>/</b> 即可上线。数据刷新由前端脚本完成，无后端依赖。</p>
+    </aside>
+  </div>
+
+  <section style="margin-top:26px">
+    <div class="section-label"><h2>一楼执行层 · 项目链接区</h2><span>大屏旁 / 工位区 — 点击直达 GitHub</span></div>
+    <div class="projects">
+      <a class="proj" href="https://github.com/openai/codex" target="_blank" rel="noopener"><small>GitHub · OpenAI</small><b>Codex</b><p>openai/codex — 编码智能体</p><div class="go">打开仓库 →</div></a>
+      <a class="proj" href="https://github.com/stablyai/orca" target="_blank" rel="noopener"><small>GitHub · Stably AI</small><b>Orca</b><p>stablyai/orca — 并行工位编排</p><div class="go">打开仓库 →</div></a>
+      <a class="proj" href="https://github.com/anomalyco/opencode" target="_blank" rel="noopener"><small>GitHub · Anomaly</small><b>OpenCode</b><p>anomalyco/opencode — 编码工位</p><div class="go">打开仓库 →</div></a>
+      <a class="proj" href="https://github.com/sdbzd/agent-harbor" target="_blank" rel="noopener"><small>GitHub · HW</small><b>Agent Harbor</b><p>sdbzd/agent-harbor — 模型网关</p><div class="go">打开仓库 →</div></a>
+    </div>
+  </section>
+
+  <section style="margin-top:26px">
+    <div class="section-label"><h2>验收校验</h2><span>按建前标准逐项核对</span></div>
+    <ul class="checks">
+      <li><b><span class="check">✓</span>三层结构清晰</b>1F 执行 / 2F 运营 / 3F 董事长专属，楼层标签与功能分区一一对应，双玻璃楼梯贯通。</li>
+      <li><b><span class="check">✓</span>大屏数字可辨</b>2048×860 画幅、四个主数字等宽粗体高对比，手机端自动 2×2 排布，竖屏截图仍可清晰读取。</li>
+      <li><b><span class="check">✓</span>三楼无工位 · 动线完整</b>3F 仅办公室 + 露台；巡视 3F 出发 → 1F 六工位 → 大屏停 3 秒 → 2F 五站 → 回 3F 收尾。</li>
+    </ul>
+  </section>
+
+  <footer><span>Muse 可视化工作台 · 三层数字总部</span><span id="footDate"></span></footer>
+</div>
+
+<!-- BOSS AVATAR -->
+<div class="boss noanim" id="boss" aria-hidden="true">
+  <div class="bfig"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.6" fill="#fde68a"/><path d="M4.5 20c.8-3.6 3.8-5.4 7.5-5.4s6.7 1.8 7.5 5.4" fill="#f59e0b"/></svg></div>
+  <div class="blabel">董事长 HW · 巡视</div>
+</div>
+
+<!-- DETAIL SHEET -->
+<div class="sheet" id="sheet" role="dialog" aria-label="工位详情">
+  <div class="sheet-top"><span class="sheet-prog" id="sheetProg">工位详情</span><button class="sheet-x" id="sheetClose" aria-label="关闭">✕</button></div>
+  <div class="sheet-main">
+    <div class="avatar" id="sheetAvatar"></div>
+    <div style="flex:1;min-width:0">
+      <h3 id="sheetTitle">—</h3>
+      <div id="sheetChip"></div>
+      <div class="task" id="sheetTask"></div>
+      <div class="recent" id="sheetRecent"></div>
+    </div>
+  </div>
+  <div class="sheet-bar"><i id="sheetBar"></i></div>
+  <div class="sheet-actions" id="sheetActions"></div>
+</div>
+
+<!-- APPROVAL PANEL -->
+<div class="overlay" id="overlay">
+  <div class="panel" role="dialog" aria-label="等你拍板清单">
+    <div class="panel-head">
+      <div><h3>等你拍板 · 待批准事项</h3><p id="panelSub">演示事项 · 批准后对应工位立即开工，计数实时更新</p></div>
+      <button class="sheet-x" id="panelClose" aria-label="关闭">✕</button>
+    </div>
+    <div id="apprList"></div>
+  </div>
+</div>
+<script>
+(function(){
+  "use strict";
+  /* ---------- helpers ---------- */
+  function $(id){return document.getElementById(id);}
+  function pad(n){return String(n).padStart(2,"0");}
+  function hm(d){return pad(d.getHours())+":"+pad(d.getMinutes());}
+  function hms(d){return d.toLocaleTimeString("zh-CN",{hour12:false});}
+  function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
+
+  /* ---------- data (演示数据) ---------- */
+  var STATUS={
+    working:{label:"认真工作",cls:"working"},
+    pending:{label:"等你拍板",cls:"pending"},
+    stuck:{label:"卡住",cls:"stuck"},
+    done:{label:"已收尾",cls:"done"}
+  };
+  var WS=[
+    {id:"tech",floor:"1F",line:"技术线",nick:"修理工",color:"#0f766e",status:"working",
+     task:"Agent Harbor 网关维护：盯 kernel-2 分支的超时预算与 SQLite 争用",
+     bubble:"网关巡检中，超时预算还剩富余",
+     recent:"10 分钟前完成一轮健康检查，网关延迟正常，Orca 流水线无冻结"},
+    {id:"douyin",floor:"1F",line:"抖音线",nick:"气氛组",color:"#db2777",status:"pending",
+     task:"Muse 邀请视频运营：v12 已上线，两条邀请码短评论待置顶",
+     bubble:"评论置顶就等你点头",
+     recent:"v12 于 14:39 上线，两条短评论已确认可见，置顶需在 App 长按操作"},
+    {id:"codepool",floor:"1F",line:"码池线",nick:"守门员",color:"#2563eb",status:"pending",
+     task:"邀请码顶码与兑换跟踪：JSJEH9 / 0Q3W9S 均 30/30，周一重置在即",
+     bubble:"重置后发不发帖，等你拍板",
+     recent:"16:34 复查两码仍 30/30 无人兑换，下一次顶码约 21:34 解锁"},
+    {id:"service",floor:"1F",line:"客服线",nick:"前台",color:"#7c3aed",status:"done",
+     task:"今日咨询与私信已全部回复完毕",
+     bubble:"今日收尾，明早继续",
+     recent:"最后一条咨询 20 分钟前已回复，待跟进名单已清空"},
+    {id:"content",floor:"1F",line:"内容线",nick:"写手",color:"#b7791f",status:"working",
+     task:"分发文案打磨：JSJEH9 论坛帖与 0Q3W9S 微信群帖草稿",
+     bubble:"草稿写到第三版了",
+     recent:"JSJEH9 论坛帖草稿已完成，分发整体暂停，等周一数据再定"},
+    {id:"data",floor:"1F",line:"数据线",nick:"账房",color:"#dc2626",status:"stuck",
+     task:"周报 Token 账目对不上，缺 3 笔吞吐记录，等网关日志导出",
+     bubble:"账对不平，卡在日志导出",
+     recent:"发现 3 笔吞吐记录缺失，已挂起，等 Agent Harbor 侧导出日志核对"},
+    {id:"rdtech",floor:"2F",line:"研发区 · 技术",nick:"工程师",color:"#0891b2",status:"working",
+     task:"Orca 冻结治理：给每一步加硬超时与看门狗方案",
+     bubble:"看门狗方案在写了",
+     recent:"7 项故障注入测试已完成 4 项（全 429 / 首包延迟 / 并发 / 重启）"},
+    {id:"rdqa",floor:"2F",line:"研发区 · 质检",nick:"测试员",color:"#ea580c",status:"stuck",
+     task:"Orca 远程连接复现：隧道已通，Windows 运行时不回握手",
+     bubble:"握手没回应，卡住了",
+     recent:"请求完整送达 6768 端口，运行时无响应，待桌面端确认配对弹窗"},
+    {id:"rdbazi",floor:"2F",line:"研发区 · Bazi",nick:"参谋",color:"#4d7c0f",status:"pending",
+     task:"Bazi 排盘解读文案：两版口径已备好，待选定一版",
+     bubble:"口径定了我马上开工",
+     recent:"A 版（温和）与 B 版（直断）两套解读口径均已成稿"}
+  ];
+  var APPROVALS=[
+    {id:"a1",ws:"douyin",title:"抖音 v12 两条邀请码短评论是否置顶",desc:"两条短评论已确认可见；置顶需在抖音 App 内长按操作，网页端无置顶入口。",state:"open"},
+    {id:"a2",ws:"codepool",title:"码池周一重置后，JSJEH9 是否发论坛帖",desc:"面向做 Agent / AI 工具的人群，投 V2EX / LINUX DO，带码池链接；分发目前暂停，等周一排名与兑换数据。",state:"open"},
+    {id:"a3",ws:"codepool",title:"0Q3W9S 微信群帖是否同步发出",desc:"面向日常用户的群帖版本已备好，与论坛帖分开投放，两个码的引流分开计数。",state:"open"},
+    {id:"a4",ws:"rdbazi",title:"Bazi 解读口径选 A 版还是 B 版",desc:"A 版温和委婉，B 版直接断语；选定后 Bazi 工位即按该口径批量产出。",state:"open"}
+  ];
+  function wsById(id){for(var i=0;i<WS.length;i++)if(WS[i].id===id)return WS[i];return null;}
+
+  /* ---------- avatar ---------- */
+  function avatarSVG(color){
+    return '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.6" fill="'+color+'"/><path d="M4.5 20c.8-3.6 3.8-5.4 7.5-5.4s6.7 1.8 7.5 5.4" fill="'+color+'" opacity=".75"/></svg>';
+  }
+  function avatarHTML(w){
+    var c=STATUS[w.status].cls;
+    var dotColor={working:"var(--st-work)",pending:"var(--st-pend)",stuck:"var(--st-stuck)",done:"var(--st-done)"}[c];
+    return '<span class="avatar" style="background:color-mix(in srgb,'+w.color+' 14%, var(--surface))">'+avatarSVG(w.color)+'<span class="sdot" style="background:'+dotColor+'"></span></span>';
+  }
+  function chipHTML(w){var s=STATUS[w.status];return '<span class="chip '+s.cls+'">'+s.label+'</span>';}
+
+  /* ---------- render workstations ---------- */
+  var activeFilter=null;
+  function renderWS(){
+    var g1=$("wsGrid1f"),g2=$("wsGrid2f");g1.innerHTML="";g2.innerHTML="";
+    WS.forEach(function(w){
+      var b=document.createElement("button");
+      b.className="ws "+STATUS[w.status].cls+(activeFilter&&activeFilter!==w.status?" dim":"");
+      b.setAttribute("data-ws",w.id);
+      b.innerHTML='<span class="ws-head">'+avatarHTML(w)+'<span><span class="ws-name">'+w.line+" · "+w.nick+'<small>'+w.floor+' 工位 · 演示数据</small></span>'+chipHTML(w)+'</span></span>'
+        +'<span class="ws-task" style="display:block">'+w.task+'</span>'
+        +'<span class="bubble" style="display:block">“'+w.bubble+'”</span>';
+      b.addEventListener("click",function(){openWS(w.id,true);});
+      (w.floor==="1F"?g1:g2).appendChild(b);
+    });
+  }
+  function renderCounts(){
+    var c={working:0,pending:0,stuck:0,done:0};
+    WS.forEach(function(w){c[w.status]++;});
+    Object.keys(c).forEach(function(k){
+      var el=document.querySelector('[data-count="'+k+'"]');if(el)el.textContent=c[k];
+    });
+    $("liveTotal").textContent=WS.length;
+    return c;
+  }
+
+  /* ---------- filter buttons ---------- */
+  var fbtns=document.querySelectorAll(".fbtn");
+  fbtns.forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var st=btn.getAttribute("data-status");
+      if(activeFilter===st){activeFilter=null;fbtns.forEach(function(b){b.classList.remove("active");});}
+      else{activeFilter=st;fbtns.forEach(function(b){b.classList.toggle("active",b===btn);});}
+      renderWS();
+      if(st==="pending")openPanel();
+    });
+  });
+
+  /* ---------- detail sheet ---------- */
+  var sheet=$("sheet"),patrolling=false,patrolStop=false,lastTarget=null;
+  function showSheet(html){sheet.classList.add("open");}
+  function hideSheet(){sheet.classList.remove("open");clearFocus();}
+  $("sheetClose").addEventListener("click",function(){if(patrolling){patrolStop=true;}hideSheet();});
+  function setSheet(o){
+    $("sheetProg").textContent=o.prog||"工位详情";
+    $("sheetAvatar").innerHTML=o.avatar||"";
+    $("sheetAvatar").style.background=o.avatarBg||"var(--surface2)";
+    $("sheetTitle").textContent=o.title||"—";
+    $("sheetChip").innerHTML=o.chip||"";
+    $("sheetTask").textContent=o.task||"";
+    $("sheetRecent").innerHTML=o.recent?("<b>最近进展 · </b>"+o.recent):"";
+    $("sheetBar").style.width=(o.bar||0)+"%";
+    var act=$("sheetActions");act.innerHTML="";
+    (o.actions||[]).forEach(function(a){
+      var btn=document.createElement("button");
+      btn.className=a.main?"sa-main":"sa-sub";btn.textContent=a.label;
+      btn.addEventListener("click",a.fn);act.appendChild(btn);
+    });
+    showSheet();
+  }
+  function clearFocus(){
+    document.querySelectorAll(".ws.focus,.room.focus").forEach(function(e){e.classList.remove("focus");});
+    $("wall").classList.remove("focus");
+  }
+  function focusEl(el){
+    clearFocus();if(!el)return;
+    el.classList.add("focus");
+    el.scrollIntoView({behavior:"smooth",block:"center"});
+    lastTarget=el;
+    setTimeout(function(){moveBossTo(el);},480);
+  }
+  function openWS(id,walk){
+    var w=wsById(id);if(!w)return;
+    var el=document.querySelector('[data-ws="'+id+'"]');
+    if(walk)focusEl(el);
+    var actions=[];
+    if(w.status==="pending")actions.push({label:"查看待批准事项",main:true,fn:function(){openPanel();}});
+    if(w.status==="stuck")actions.push({label:"这就是卡点",main:true,fn:function(){hideSheet();}});
+    actions.push({label:"关闭",main:w.status!=="pending"&&w.status!=="stuck",fn:function(){hideSheet();}});
+    setSheet({
+      prog:w.floor+" 工位详情 · 演示数据",
+      avatar:avatarSVG(w.color),
+      avatarBg:"color-mix(in srgb,"+w.color+" 14%, var(--surface))",
+      title:w.line+" · "+w.nick,
+      chip:chipHTML(w),
+      task:"当前任务："+w.task,
+      recent:w.recent,
+      bar:w.status==="done"?100:(w.status==="working"?62:34),
+      actions:actions
+    });
+  }
+
+  /* ---------- boss avatar ---------- */
+  var boss=$("boss");
+  function moveBossTo(el){
+    if(!el)return;
+    var r=el.getBoundingClientRect();
+    var bw=boss.offsetWidth||92,bh=boss.offsetHeight||86;
+    var x=r.left+r.width/2-bw/2;
+    var y=r.top-bh-6;
+    if(y<6)y=r.bottom+6;
+    x=Math.max(4,Math.min(window.innerWidth-bw-4,x));
+    y=Math.max(4,Math.min(window.innerHeight-bh-4,y));
+    boss.style.transform="translate("+x+"px,"+y+"px)";
+  }
+  function bossHome(instant){
+    var el=$("room-office");if(!el)return;
+    if(instant){boss.classList.add("noanim");moveBossTo(el);setTimeout(function(){boss.classList.remove("noanim");},60);}
+    else moveBossTo(el);
+    lastTarget=el;
+  }
+  window.addEventListener("resize",function(){if(lastTarget)moveBossTo(lastTarget);});
+
+  /* ---------- approvals ---------- */
+  function openItems(){return APPROVALS.filter(function(a){return a.state==="open"||a.state==="deferred";});}
+  function renderPanel(){
+    var list=$("apprList");list.innerHTML="";
+    var open=APPROVALS.filter(function(a){return a.state==="open";}).length;
+    $("panelSub").textContent="演示事项 · 待批准 "+open+" 项 · 批准后对应工位立即开工，计数实时更新";
+    if(!APPROVALS.some(function(a){return a.state!=="approved";})){
+      list.innerHTML='<div class="panel-empty">全部事项已处理完，没有待拍板的了。</div>';return;
+    }
+    APPROVALS.forEach(function(a){
+      if(a.state==="approved")return;
+      var w=wsById(a.ws);
+      var div=document.createElement("div");
+      div.className="appr"+(a.state==="deferred"?" deferred":"");
+      var stateHTML=a.state==="deferred"?'<div class="state later">已延后 — 仍可批准</div>':"";
+      div.innerHTML='<span class="from">'+w.line+" · "+w.nick+' 提报</span><b>'+a.title+'</b><p>'+a.desc+'</p>'+stateHTML;
+      var row=document.createElement("div");row.className="appr-actions";
+      var ok=document.createElement("button");ok.className="ap-ok";ok.textContent="批准";
+      ok.addEventListener("click",function(){approve(a.id);});
+      var later=document.createElement("button");later.className="ap-later";later.textContent="稍后";
+      later.addEventListener("click",function(){a.state="deferred";renderPanel();});
+      row.appendChild(ok);if(a.state!=="deferred")row.appendChild(later);
+      div.appendChild(row);list.appendChild(div);
+    });
+  }
+  function approve(id){
+    var a=null;APPROVALS.forEach(function(x){if(x.id===id)a=x;});if(!a)return;
+    a.state="approved";
+    var w=wsById(a.ws);
+    var stillOpen=APPROVALS.some(function(x){return x.ws===a.ws&&x.state!=="approved";});
+    if(w&&w.status==="pending"&&!stillOpen){
+      w.status="working";
+      w.bubble="已批准，马上开工";
+      w.recent="刚刚获批，事项已转入执行";
+    }
+    renderWS();renderCounts();renderPanel();
+  }
+  function openPanel(){renderPanel();$("overlay").classList.add("open");}
+  $("panelClose").addEventListener("click",function(){$("overlay").classList.remove("open");});
+  $("overlay").addEventListener("click",function(e){if(e.target===this)this.classList.remove("open");});
+
+  /* ---------- patrol ---------- */
+  var stepItems=document.querySelectorAll("#steps li");
+  function markStep(idx,doneUpTo){
+    stepItems.forEach(function(li,i){
+      li.classList.toggle("active",i===idx);
+      li.classList.toggle("done",i<doneUpTo);
+    });
+  }
+  function buildStops(){
+    var stops=[];
+    ["tech","douyin","codepool","service","content","data"].forEach(function(id){stops.push({type:"ws",id:id,step:1});});
+    stops.push({type:"screen",step:2});
+    stops.push({type:"room",el:"room-gm",step:3,title:"总经理办公室 · 2F",desc:"运营决策中枢，今日两项排期已定，巡视二楼第一站。",recent:"总经理工位一切正常，无待决事项"});
+    stops.push({type:"room",el:"room-bar",step:3,title:"吧台 · 2F",desc:"茶歇固定动线终点，咖啡与简餐供应中。",recent:"茶歇时段 15:30 — 16:00，全员上二楼"});
+    stops.push({type:"room",el:"room-live",step:3,title:"直播间 · 2F",desc:"隔音直播间，补光与提词齐备，今晚暂无场次。",recent:"设备待机，下一次直播待抖音线排期"});
+    ["rdtech","rdqa","rdbazi"].forEach(function(id){stops.push({type:"ws",id:id,step:3});});
+    stops.push({type:"room",el:"room-office",step:4,title:"董事长办公室门口 · 3F",desc:"巡视闭环收尾，董事长回到办公室门口。",recent:"全程巡视完成，卡点与待拍板事项已在清单中"});
+    return stops;
+  }
+  var patrolBtn=$("patrolBtn");
+  async function patrol(){
+    if(patrolling)return;
+    patrolling=true;patrolStop=false;
+    patrolBtn.disabled=true;patrolBtn.textContent="巡视中…";
+    var stops=buildStops(),N=stops.length;
+    markStep(0,0);
+    await wait(500);
+    for(var i=0;i<N;i++){
+      if(patrolStop)break;
+      var s=stops[i],prog="巡视中 "+(i+1)+"/"+N,bar=Math.round((i+1)/N*100);
+      markStep(s.step,s.step);
+      if(s.type==="ws"){
+        var w=wsById(s.id);
+        var el=document.querySelector('[data-ws="'+s.id+'"]');
+        focusEl(el);
+        setSheet({prog:prog,avatar:avatarSVG(w.color),avatarBg:"color-mix(in srgb,"+w.color+" 14%, var(--surface))",
+          title:w.line+" · "+w.nick,chip:chipHTML(w),task:"当前任务："+w.task,recent:w.recent,bar:bar,
+          actions:[{label:"结束巡视",fn:function(){patrolStop=true;hideSheet();}}]});
+        await wait(2100);
+      }else if(s.type==="screen"){
+        var wall=$("wall");focusEl(wall);
+        var note=$("screenStepNote");
+        for(var sec=3;sec>=1;sec--){
+          if(patrolStop)break;
+          note.textContent="正对大屏停留中 · "+sec+" 秒 — 仅显示屏幕";
+          setSheet({prog:prog,avatar:'<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="12" rx="2" fill="#0f766e"/><path d="M7 14.5 10 10l2.5 3L15 9l2 3.5" stroke="#fff" stroke-width="1.6" fill="none"/></svg>',
+            avatarBg:"var(--surface2)",title:"一楼大堂 · 正对通高大屏",chip:'<span class="chip working">停留 '+sec+' 秒</span>',
+            task:"仅显示屏幕：在线数字员工 / 今日任务完成 / Token 吞吐 / 系统健康度",recent:"屏前挑空无遮挡，巡视镜头正对大屏定格",bar:bar,
+            actions:[{label:"结束巡视",fn:function(){patrolStop=true;hideSheet();}}]});
+          await wait(1000);
+        }
+        note.textContent="仅显示屏幕 · 四个主数字";
+      }else{
+        var rel=$(s.el);focusEl(rel);
+        setSheet({prog:prog,avatar:'<svg viewBox="0 0 24 24" fill="none"><path d="M4 20V9l8-5 8 5v11h-5.5v-6h-5v6H4z" fill="#b7791f"/></svg>',
+          avatarBg:"var(--surface2)",title:s.title,chip:'<span class="chip done">巡视站点</span>',
+          task:s.desc,recent:s.recent,bar:bar,
+          actions:[{label:"结束巡视",fn:function(){patrolStop=true;hideSheet();}}]});
+        await wait(1900);
+      }
+    }
+    markStep(-1,patrolStop?0:5);
+    if(!patrolStop){
+      setSheet({prog:"巡视完成 · "+N+"/"+N,avatar:avatarSVG("#b7791f"),avatarBg:"var(--surface2)",
+        title:"已返回三楼 · 董事长办公室收尾",chip:'<span class="chip working">闭环完成</span>',
+        task:"一圈巡视结束：卡住的工位可用「抓卡点」直达，待拍板事项在顶部状态栏处理。",
+        recent:"董事长已回办公室门口",bar:100,
+        actions:[{label:"查看待批准事项",main:true,fn:function(){openPanel();}},{label:"关闭",fn:function(){hideSheet();}}]});
+      bossHome(false);
+    }
+    patrolling=false;patrolBtn.disabled=false;patrolBtn.textContent="▶ 再巡视一圈";
+  }
+  patrolBtn.addEventListener("click",patrol);
+
+  /* ---------- stuck jump ---------- */
+  $("stuckBtn").addEventListener("click",function(){
+    var stuck=WS.filter(function(w){return w.status==="stuck";});
+    if(!stuck.length){
+      setSheet({prog:"抓卡点",avatar:avatarSVG("#16a34a"),avatarBg:"var(--surface2)",title:"当前没有卡住的工位",
+        chip:'<span class="chip working">全线畅通</span>',task:"所有工位状态正常，没有需要处理的卡点。",recent:"",bar:100,
+        actions:[{label:"关闭",main:true,fn:function(){hideSheet();}}]});
+      return;
+    }
+    openWS(stuck[0].id,true);
+  });
+
+  /* ---------- floor tabs ---------- */
+  var tabs=document.querySelectorAll(".floor-tabs button");
+  var floors=document.querySelectorAll(".floor");
+  tabs.forEach(function(btn){btn.addEventListener("click",function(){
+    tabs.forEach(function(b){b.classList.remove("active");});btn.classList.add("active");
+    var f=btn.getAttribute("data-floor");
+    floors.forEach(function(fl){fl.classList.toggle("dim",!(f==="all"||fl.getAttribute("data-f")===f));});
+  });});
+
+  /* ---------- clock + 10s refresh ---------- */
+  var now=new Date();
+  var dateStr=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
+  $("dateLabel").textContent=dateStr+" 每日更新";
+  $("todayLabel").textContent="📅 "+dateStr+" · 每日自动更新";
+  $("footDate").textContent="数据日期 "+dateStr+" · 10 秒刷新";
+  $("liveTime").textContent=hm(now);
+  function tickClock(){$("clock").textContent=hms(new Date());}
+  tickClock();setInterval(tickClock,1000);
+  var state={m1:24,m2:186,m3:48.6,m4:99.2};
+  var remain=10;
+  function refresh(){
+    state.m2+=Math.floor(Math.random()*4);
+    state.m3=+(state.m3+(Math.random()*1.4)).toFixed(1);
+    state.m4=Math.max(98.6,Math.min(99.9,+(state.m4+(Math.random()-.5)*.3).toFixed(1)));
+    $("m1").textContent=state.m1;
+    $("m2").textContent=state.m2;
+    $("m3").textContent=state.m3.toFixed(1);
+    $("m4").textContent=state.m4.toFixed(1);
+    $("lastUpdate").textContent=hms(new Date());
+    $("liveTime").textContent=hm(new Date());
+    remain=10;
+  }
+  $("lastUpdate").textContent=hms(new Date());
+  setInterval(function(){
+    remain--;if(remain<0)refresh();
+    $("countdown").textContent=Math.max(0,remain)+"s";
+    $("refreshBar").style.width=((10-Math.max(0,remain))/10*100)+"%";
+  },1000);
+
+  /* ---------- init ---------- */
+  renderWS();renderCounts();
+  setTimeout(function(){bossHome(true);},350);
+})();
+</script>
+</body>
+</html>
