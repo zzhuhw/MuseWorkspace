@@ -9,6 +9,7 @@
 大堂通高大屏（2048×860 画幅）显示四个主数字和实时时钟，数据 10 秒刷新、按日期每日更新（当前为演示数据，待接入 Agent Harbor 网关真实数据）。巡场动线：三楼办公室门口 → 一楼工位区 → 正对大屏停 3 秒 → 二楼（总经理 → 吧台 → 直播间 → 研发区）→ 返回三楼；茶歇动线固定上二楼。
 
 在线地址：https://museworkspace.zzhuhw.workers.dev
+GitHub Pages 镜像（大陆访问备用）：https://zzhuhw.github.io/MuseWorkspace/
 
 项目链接：Codex、Orca、OpenCode、Agent Harbor。
 
