@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Muse 3D 总裁办公室</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="toprow">
+        <span class="live"><span class="livedot"></span>LIVE</span>
+        <span class="livemeta">数据更新于 <b id="clock">--:--</b> · 共 <b id="totalLines">9</b> 条线在岗 · 点任意工位看详情</span>
+        <span class="simtag">模拟演示数据</span>
+        <div class="filters" role="group" aria-label="按状态筛选工位">
+          <button class="fbtn" data-filter="all" aria-pressed="true">全部 <span class="n" id="cAll">9</span></button>
+          <button class="fbtn" data-filter="work" aria-pressed="false"><span class="dot d-work"></span>正在干 <span class="n" id="cWork">0</span></button>
+          <button class="fbtn" data-filter="wait" aria-pressed="false"><span class="dot d-wait"></span>等你拍板 <span class="n" id="cWait">0</span></button>
+          <button class="fbtn" data-filter="stuck" aria-pressed="false"><span class="dot d-stuck"></span>卡住 <span class="n" id="cStuck">0</span></button>
+          <button class="fbtn" data-filter="done" aria-pressed="false"><span class="dot d-done"></span>已收尾 <span class="n" id="cDone">0</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stagewrap">
+      <div id="stage" aria-label="三层玻璃总部 3D 场景，可拖动旋转、滚轮或双指缩放">
+        <div id="errbox" role="alert"></div>
+        <div class="floorjump" aria-label="跳到楼层">
+          <button data-floor="3">3F 董事长层</button>
+          <button data-floor="2">2F 运营层</button>
+          <button data-floor="1">1F 执行层</button>
+          <button data-floor="0">全景</button>
+        </div>
+        <div class="stagehint">拖动旋转 · 滚轮/双指缩放 · 点工位看详情</div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="abtn primary" id="btnPatrol">▶ 巡视一圈</button>
+      <button class="abtn warn" id="btnStuck">抓卡点</button>
+      <button class="abtn" id="btnAppr">等你拍板<span class="badge" id="apprBadge">3</span></button>
+      <button class="abtn" id="btnScreen">看大屏</button>
+      <button class="abtn" id="btnTea">茶歇 · 上二楼吧台</button>
+      <span class="patrolstat" id="patrolStat"></span>
+    </div>
+
+    <div class="detail">
+      <div class="dcard" id="dcard">
+        <h2><span id="dName">工位</span><span class="stchip st-work" id="dChip">正在干</span></h2>
+        <p id="dTask"></p>
+        <p class="bubble" id="dBubble"></p>
+      </div>
+    </div>
+
+    <div class="appr">
+      <div class="apprbox" id="apprBox">
+        <h2>等你拍板（<span id="apprCount">3</span>）</h2>
+        <div id="apprList"></div>
+      </div>
+    </div>
+
+    <p class="foot">三层玻璃总部：一楼大堂＋六线执行层（屏前挑空无遮挡）· 二楼运营层（总经理办公室／会议室／研发区／吧台／直播间）· 三楼董事长专属层（玻璃大办公室＋露台，整层无员工工位）。两座玻璃扶手楼梯贯通三层。大屏 16.9 × 7.1（2048 × 860），数据每 10 秒刷新。本页数字为模拟演示数据，后期接 OpenCode 真实状态时替换同一批工位即可。</p>
+
+    <script src="vendor/three.bundle.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>
