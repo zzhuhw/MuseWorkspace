@@ -1,28 +1,15 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CyberVerse · 实时数字人</title>
-<style>body{font-family:system-ui,sans-serif;background:#0b1020;color:#e8ecf8;margin:0;padding:24px;max-width:760px;margin:auto}
-.card{background:#151b33;border:1px solid #2a3358;border-radius:14px;padding:20px;margin:16px 0}
-input{width:100%;box-sizing:border-box;padding:11px;border-radius:9px;border:1px solid #39436e;background:#0e1430;color:#fff}
-button{padding:11px 18px;border:0;border-radius:9px;background:#5b7cff;color:#fff;cursor:pointer;margin:8px 8px 0 0}
-#status{font-size:18px}.muted{color:#9aa6c7;line-height:1.6}a{color:#8fb0ff}</style></head>
-<body><h1>CyberVerse</h1><p class="muted">实时数字人 Agent：网页在 GitHub + Cloudflare 静态托管；需要算力/语音/数字人时再连 Dot 真机后端。云端模型优先，不用 Ollama。</p>
-<div class="card"><div id="status">🟠 真机后端未连接</div><p class="muted" id="detail">填入 Dot 真机后端地址后自动检测；离线时每 5 秒重连，真机上线自动恢复。</p>
-<label>真机后端地址</label><input id="api" placeholder="如 https://your-host:8080（留空=同源）">
-<button onclick="save()">保存并重连</button><button onclick="check()">立即检测</button>
-<button id="enter" onclick="enter()" disabled>进入 CyberVerse</button></div>
-<div class="card"><h3>部署模式</h3><p class="muted">静态页：GitHub 仓库 cyberverse/ → Cloudflare 自动部署（与 viral-remake 同模式）。完整 Vue 前端待批准执行上游代码后构建替换本页，构建时设 VITE_API_BASE 指向真机 /api/v1；WebSocket /ws 与 WebRTC 8443 由真机提供。健康端点：/api/v1/health。</p></div>
-<script>
-const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search);
-$("api").value=Q.get("api")||localStorage.getItem("cv_api")||"";
-const base=()=>$("api").value.trim().replace(/\/$/,"");
-let timer;
-async function check(){const b=base();try{const c=new AbortController();setTimeout(()=>c.abort(),4000);
- const r=await fetch(b+"/api/v1/health",{signal:c.signal});if(!r.ok)throw 0;
- $("status").textContent="🟢 真机后端在线";$("detail").textContent="后端已恢复，可进入会话。";$("enter").disabled=false;
-}catch(e){$("status").textContent="🟠 真机未上线 / 重启中";$("detail").textContent="网页可正常打开；语音/数字人需真机资源，正在自动重连…";$("enter").disabled=true;}
- clearTimeout(timer);timer=setTimeout(check,5000)}
-function save(){localStorage.setItem("cv_api",base());check()}
-function enter(){location.href=(base()||"")+"/"}
-check();
-</script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>frontend</title>
+    <script type="module" crossorigin src="/assets/index-Hikc7dDn.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/api-CBK2g1uc.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-oM-DWEBn.css">
+  </head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>
