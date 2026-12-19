@@ -300,6 +300,8 @@ input[type=color]{height:36px;padding:3px;cursor:pointer}
 <div id="toast" role="status"></div>
 
 <script>
+const VR_Q=new URLSearchParams(location.search);const VR_API=()=>(VR_Q.get("api")||localStorage.getItem("vr_api")||"").replace(/\/$/,"");const VR_TOK=()=>VR_Q.get("token")||localStorage.getItem("vr_token")||"";const VR_HDR=()=>({"Content-Type":"application/json",...(VR_TOK()?{"X-VR-Token":VR_TOK()}:{})});
+
 "use strict";
 /* ================================================================
    Viral Remake Editor — single-file, vanilla JS, no external deps.
@@ -913,14 +915,14 @@ async function submitJob(){
     scenes:board.scenes,storyboard:board};
   const status=$("jobStatus");status.textContent="提交中 POST /api/jobs …";
   try{
-    const r=await fetch("/api/jobs",{method:"POST",
-      headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const r=await fetch(VR_API()+"/api/jobs",{method:"POST",
+      headers:{...VR_HDR()},body:JSON.stringify(payload)});
     const j=await r.json().catch(()=>({}));
     if(!r.ok||!j.id)throw new Error(j.error||("HTTP "+r.status));
     status.textContent="已排队，任务 "+j.id+"，轮询状态中…";toast("渲染任务已提交");
     let tries=0;
     const timer=setInterval(async()=>{tries++;
-      try{const job=await (await fetch("/api/jobs/"+j.id)).json();
+      try{const job=await (await fetch(VR_API()+"/api/jobs/"+j.id,{headers:VR_HDR()})).json();
         const label={queued:"排队中…",rendering:"渲染中（串行队列，约数十秒）…",
           done:"完成 ✅",failed:"失败："+(job.error||"")}[job.status]||job.status;
         status.textContent="任务 "+j.id+" · "+label;

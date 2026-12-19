@@ -1,0 +1,13 @@
+.git
+.gitignore
+.venv
+.hf-cache
+.hf-demo
+node_modules
+vendor
+output
+templates
+__pycache__
+**/__pycache__
+*.pyc
+*.md

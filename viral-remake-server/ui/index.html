@@ -1,0 +1,84 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>爆款复刻 · Viral Remake</title>
+<style>
+body{font-family:system-ui;background:#0b0b12;color:#f4f4f8;margin:0;padding:32px 16px}
+main{max-width:760px;margin:auto}h1{font-size:34px;margin:0 0 6px}.hint{opacity:.7;line-height:1.6}
+label{display:block;margin:18px 0 6px;font-weight:700}input,textarea{width:100%;box-sizing:border-box;padding:13px;
+background:#171724;color:#fff;border:1px solid #34344a;border-radius:12px;font-size:16px}
+button{margin-top:20px;background:linear-gradient(90deg,#f59e0b,#ec4899);border:0;color:#fff;
+padding:14px 30px;border-radius:12px;font-weight:800;font-size:17px;cursor:pointer}
+#status{margin-top:18px;opacity:.9}video{width:min(360px,90vw);border-radius:18px;margin-top:16px;display:none}
+a{color:#fbbf24;margin-right:18px}
+</style>
+<main><h1>爆款复刻</h1>
+<p class="hint">复刻的是结构与节奏：钩子→痛点→转折→证据→行动。渲染在自有服务器串行队列完成，
+动效排版+转场+卡拉OK字幕+真人配音+BGM+数字人+图文双出，75模板/36灵感/13平台解析，交付成片（动效排版/转场/卡拉OK字幕/合成BGM）+ HyperFrames/GSAP 可编辑工程 + storyboard.json。基座 HyperFrames(Apache-2.0)/Editly·Revideo(MIT)，本系统 MIT。Cloudflare 只托管这个页面，渲染不进 Workers。</p>
+<label>参考链接（可选，yt-dlp抓取+Whisper转写）</label><input id="url" placeholder="抖音 / TikTok / YouTube 链接">
+<label>参考文案 / 转写文本（可选，粘贴后按其结构拆解）</label>
+<textarea id="ref" rows="4" placeholder="把参考视频的口播/字幕粘贴到这里"></textarea>
+<label>模板</label><select id="tpl" style="width:100%;box-sizing:border-box;padding:13px;background:#171724;color:#fff;border:1px solid #34344a;border-radius:12px;font-size:16px">
+<option value="neon">霓虹动效 Neon</option><option value="editorial">杂志编辑 Editorial</option><option value="bold">黑黄大字 Bold</option></select>
+<label style="font-weight:400"><input type="checkbox" id="rw" checked style="width:auto"> 免费模型改写文案（保留结构）</label>
+<label>我的主题 *</label><input id="topic" placeholder="例如：新品上市 / 门店活动 / 产品功能">
+<label>渲染服务器（公网回源地址，留空=同源）</label><input id="api" placeholder="https://xxx.trycloudflare.com 或 Railway 地址">
+<label>访问口令</label><input id="tok" type="password" placeholder="VR_TOKEN">
+<div id="health" style="margin-top:18px;padding:12px 14px;border-radius:12px;background:#171724;border:1px solid #34344a">渲染后端：检测中…</div>
+<button id="go">开始复刻</button> <button id="retry" style="background:#34344a;display:none">后端重启中？点击重连</button> <a href="editor.html" style="display:inline-block;margin-top:20px;padding:14px 22px;border:1px solid #f59e0b;border-radius:12px;font-weight:800;text-decoration:none">🎬 专业编辑器（拖拽时间线/75模板/灵感库）</a><div id="status"></div>
+<video id="v" controls playsinline></video><p id="links"></p></main>
+<script>
+const Q=new URLSearchParams(location.search);
+const $0=id=>document.getElementById(id);
+$0("api").value=Q.get("api")||localStorage.getItem("vr_api")||"";
+$0("tok").value=Q.get("token")||localStorage.getItem("vr_token")||"";
+const API=()=>($0("api").value.trim().replace(/\/$/,""));
+const TOK=()=>($0("tok").value.trim());
+const HDR=()=>({"Content-Type":"application/json",...(TOK()?{"X-VR-Token":TOK()}:{})});
+const TQ=()=>TOK()?`?token=${encodeURIComponent(TOK())}`:"";
+const $=id=>document.getElementById(id);
+$("go").onclick=async()=>{
+  if(!$("topic").value.trim()){$("status").textContent="先填主题";return}
+  $("status").textContent="排队中…";$("v").style.display="none";$("links").innerHTML="";
+  localStorage.setItem("vr_api",API());localStorage.setItem("vr_token",TOK());
+  const r=await fetch(API()+"/api/jobs",{method:"POST",headers:HDR(),
+    body:JSON.stringify({topic:$("topic").value,reference:$("ref").value,url:$("url").value,template:$("tpl").value,rewrite:$("rw").checked})});
+  if(!r.ok){$("status").textContent="提交失败 HTTP "+r.status+"（查回源地址/口令）";checkHealth();return}
+  const {id}=await r.json(); localStorage.setItem("vr_last_job",id);
+  const timer=setInterval(async()=>{
+    const j=await (await fetch(API()+`/api/jobs/${id}`,{headers:HDR()})).json();
+    $("status").textContent={queued:"排队中…",rendering:"渲染中（串行队列，约数十秒）…",
+      done:"完成 ✅",failed:"失败："+(j.error||"")}[j.status]||j.status;
+    if(j.status==="done"){clearInterval(timer);
+      $("v").src=API()+`/output/${id}/final.mp4`+TQ();$("v").style.display="block";
+      $("links").innerHTML=`<a href="${API()}/output/${id}/final.mp4${TQ()}" download>下载 MP4</a>`+
+        `<a href="${API()}/output/${id}/project.html${TQ()}" target="_blank">可编辑工程</a>`+
+        `<a href="${API()}/output/${id}/storyboard.json${TQ()}" target="_blank">分镜 JSON</a>`}
+    if(j.status==="failed")clearInterval(timer);
+  },1500);
+};
+
+// --- backend health / restart prompt / auto-reconnect ---
+let backendUp=null, healthTimer=null;
+async function checkHealth(manual){
+  const base=API();
+  try{
+    const c=new AbortController(); const t=setTimeout(()=>c.abort(),4000);
+    const r=await fetch(base+"/healthz",{signal:c.signal}); clearTimeout(t);
+    if(!r.ok) throw new Error(r.status);
+    const h=await r.json();
+    if(backendUp===false) $("status").textContent="后端已恢复 ✅ 自动重连成功";
+    backendUp=true;
+    $("health").innerHTML=`🟢 渲染后端在线（队列 ${h.queue}，任务 ${h.jobs}）<br><span style="opacity:.65;font-size:13px">免费主机重启/重新部署后任务记录会清空，成片请及时下载；本页会记住上次任务并自动续查。</span>`;
+    $("retry").style.display="none"; $("go").disabled=false;
+  }catch(e){
+    backendUp=false;
+    $("health").innerHTML=`🟠 渲染后端重启中 / 暂时离线<br><span style="opacity:.75;font-size:13px">免费主机可能正在重启或休眠唤醒中，本页每5秒自动重连；超过1分钟未恢复，请点「点击重连」，仍不行再到 Railway/InstaBox 控制台重启服务后回来。</span>`;
+    $("retry").style.display="inline-block";
+  }
+}
+$("retry").onclick=()=>{$("status").textContent="正在重连后端…";checkHealth(true)};
+$("api").onchange=()=>{localStorage.setItem("vr_api",API());checkHealth()};
+checkHealth(); healthTimer=setInterval(checkHealth,5000);
+// resume last job after page reload / backend restart
+const lastJob=localStorage.getItem("vr_last_job");
+if(lastJob && API()!==null){ $("status").textContent="上次任务 "+lastJob+"（后端重启后记录可能已清空，点开始复刻可重提）"; }
+</script>
