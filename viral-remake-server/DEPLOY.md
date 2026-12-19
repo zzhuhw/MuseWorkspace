@@ -78,9 +78,12 @@ done yet; do not commit keys.
 
 ## Operational notes
 
-- **Ephemeral disk**: `output/` and the in-memory job table vanish on
-  redeploy/restart. Download finished MP4s promptly; there is no
-  persistent volume wired up.
+- **Disk persistence (2026-12-19)**: job state is written atomically to
+  `VR_STATE_FILE` (default `data/jobs.json`) on every transition. On
+  restart, done/failed jobs stay queryable/downloadable, queued/rendering
+  jobs re-queue, and orphan `output/<job-id>/final.mp4` dirs are adopted.
+  On ephemeral-disk hosts mount a volume and set both `VR_STATE_FILE`
+  and `VR_OUTPUT_DIR` onto it, otherwise a redeploy still wipes both.
 - **Single replica**: jobs/queue are in-process memory and rendering is
   serial (one job at a time). Do not scale replicas — polls would hit
   instances that never saw the job.
@@ -93,3 +96,53 @@ done yet; do not commit keys.
 
 ## 2026-12-19 实测注
 VM 出口拦截隧道：cloudflared quick tunnel TLS 失败、localtunnel 无响应、serveo SSH reset。公网回源走 Railway（部署包副本 muse-workspace-site/viral-remake-server/，推 GitHub 后 Railway New Project→Deploy from GitHub→root directory=viral-remake-server→env VR_TOKEN→Generate Domain），或 Dot 物理机。UI pages.dev 填 Railway 域名+口令即可跨源提交（CORS 已开）。
+
+
+## Own VM (Muse server) — persistence, health, autostart
+
+Verified 2026-12-19 on this VM:
+
+- Run / watchdog: `deploy/ensure-running.sh` (idempotent; starts the
+  server detached only when `/healthz` is down, pid in `data/server.pid`,
+  log in `data/server.log`). `deploy/run-server.sh` is the foreground
+  launcher; `HOST`/`PORT`/`VR_TOKEN`/`VR_STATE_FILE`/`VR_OUTPUT_DIR` env.
+- Health: `GET /healthz` (alias `/health`) ->
+  `{ok, queue, jobs, by_status, persistent, state_file,
+  recovered_on_start, uptime_s, started_at}`.
+- Persistence test: `deploy/test-persistence.sh [port]` — submit->done->
+  `kill -9`->restart->status recovered->download hash check, plus
+  kill-mid-render->re-queue->done. PASS 2026-12-19 (jobs
+  20261219-150614-1e9a8f, 20261219-150712-482f5c).
+- Autostart: `deploy/install-autostart.sh` installs a systemd user unit
+  (`deploy/viral-remake.service`) when `systemctl --user` works, else
+  crontab `@reboot` + per-minute watchdog when crontab exists. On this
+  Muse VM neither is available (PID 1 is systemd but no user bus;
+  no crontab binary) — the installer exits 2 and prints manual options.
+  Equivalent here: schedule `deploy/ensure-running.sh` from a Muse
+  cron/hook (every few minutes); after a VM replacement re-run the
+  installer (workspace files survive, systemd/cron state may not).
+- UI restart prompt: `ui/index.html` polls `/healthz` every 5s, shows
+  offline/restarting state with a reconnect button, and auto-resumes
+  polling the last job (`vr_last_job`) after reload or backend restart.
+
+## HyperFrames native render on this VM (verified 2026-12-19)
+
+System Chrome cannot be used: `/opt/hatch/bin/hatch-chromium-sandbox`
+and `/opt/meta-chromium/chrome` both exit 13 ("Hatch WebGL domain
+policy is required"), and `hyperframes browser ensure` refuses the
+group-writable workspace cache / needs ~512MB in the 512MB `/tmp`.
+Working recipe (own resources, Chrome for Testing headless shell):
+
+```bash
+./node_modules/.bin/browsers install chrome-headless-shell@stable --path $PWD/.hf-browser
+TMPDIR=$PWD/.hf-tmp \
+HYPERFRAMES_BROWSER_PATH=$PWD/.hf-browser/chrome-headless-shell/linux-159.0.8154.112/chrome-headless-shell-linux64/chrome-headless-shell \
+HYPERFRAMES_EXTRACT_CACHE_DIR=$PWD/.hf-cache \
+./node_modules/.bin/hyperframes render -c output/demo-v3/project.html \
+  -o output/hyperframes-render.mp4 --workers 1 --low-memory-mode \
+  --no-browser-gpu --frames-cache-dir $PWD/.hf-cache
+```
+
+Result: `output/hyperframes-render.mp4` 22.7s / 720x1280 / 30fps /
+H.264 / 3,204,924 bytes, rendered in 63.5s; frame check
+`output/hyperframes-frame.png`. `.hf-browser/` (282MB) is gitignored.

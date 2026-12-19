@@ -12,7 +12,7 @@ a{color:#fbbf24;margin-right:18px}
 </style>
 <main><h1>爆款复刻</h1>
 <p class="hint">复刻的是结构与节奏：钩子→痛点→转折→证据→行动。渲染在自有服务器串行队列完成，
-动效排版+转场+卡拉OK字幕+真人配音+BGM+数字人+图文双出，75模板/36灵感/13平台解析，交付成片（动效排版/转场/卡拉OK字幕/合成BGM）+ HyperFrames/GSAP 可编辑工程 + storyboard.json。基座 HyperFrames(Apache-2.0)/Editly·Revideo(MIT)，本系统 MIT。Cloudflare 只托管这个页面，渲染不进 Workers。</p>
+动效排版+转场+卡拉OK字幕+真人配音+BGM+数字人+图文双出，<span id="tplN">219</span>模板/36灵感/13平台解析，交付成片（动效排版/转场/卡拉OK字幕/合成BGM）+ HyperFrames/GSAP 可编辑工程 + storyboard.json。基座 HyperFrames(Apache-2.0)/Editly·Revideo(MIT)，本系统 MIT。Cloudflare 只托管这个页面，渲染不进 Workers。</p>
 <label>参考链接（可选，yt-dlp抓取+Whisper转写）</label><input id="url" placeholder="抖音 / TikTok / YouTube 链接">
 <label>参考文案 / 转写文本（可选，粘贴后按其结构拆解）</label>
 <textarea id="ref" rows="4" placeholder="把参考视频的口播/字幕粘贴到这里"></textarea>
@@ -23,7 +23,7 @@ a{color:#fbbf24;margin-right:18px}
 <label>渲染服务器（公网回源地址，留空=同源）</label><input id="api" placeholder="https://xxx.trycloudflare.com 或 Railway 地址">
 <label>访问口令</label><input id="tok" type="password" placeholder="VR_TOKEN">
 <div id="health" style="margin-top:18px;padding:12px 14px;border-radius:12px;background:#171724;border:1px solid #34344a">渲染后端：检测中…</div>
-<button id="go">开始复刻</button> <button id="retry" style="background:#34344a;display:none">后端重启中？点击重连</button> <a href="editor.html" style="display:inline-block;margin-top:20px;padding:14px 22px;border:1px solid #f59e0b;border-radius:12px;font-weight:800;text-decoration:none">🎬 专业编辑器（拖拽时间线/75模板/灵感库）</a><div id="status"></div>
+<button id="go">开始复刻</button> <button id="retry" style="background:#34344a;display:none">后端重启中？点击重连</button> <a href="editor.html" style="display:inline-block;margin-top:20px;padding:14px 22px;border:1px solid #f59e0b;border-radius:12px;font-weight:800;text-decoration:none">🎬 专业编辑器（拖拽时间线/219模板/灵感库）</a><div id="status"></div>
 <video id="v" controls playsinline></video><p id="links"></p></main>
 <script>
 const Q=new URLSearchParams(location.search);
@@ -43,18 +43,29 @@ $("go").onclick=async()=>{
     body:JSON.stringify({topic:$("topic").value,reference:$("ref").value,url:$("url").value,template:$("tpl").value,rewrite:$("rw").checked})});
   if(!r.ok){$("status").textContent="提交失败 HTTP "+r.status+"（查回源地址/口令）";checkHealth();return}
   const {id}=await r.json(); localStorage.setItem("vr_last_job",id);
-  const timer=setInterval(async()=>{
-    const j=await (await fetch(API()+`/api/jobs/${id}`,{headers:HDR()})).json();
-    $("status").textContent={queued:"排队中…",rendering:"渲染中（串行队列，约数十秒）…",
-      done:"完成 ✅",failed:"失败："+(j.error||"")}[j.status]||j.status;
-    if(j.status==="done"){clearInterval(timer);
-      $("v").src=API()+`/output/${id}/final.mp4`+TQ();$("v").style.display="block";
-      $("links").innerHTML=`<a href="${API()}/output/${id}/final.mp4${TQ()}" download>下载 MP4</a>`+
-        `<a href="${API()}/output/${id}/project.html${TQ()}" target="_blank">可编辑工程</a>`+
-        `<a href="${API()}/output/${id}/storyboard.json${TQ()}" target="_blank">分镜 JSON</a>`}
-    if(j.status==="failed")clearInterval(timer);
-  },1500);
+  pollJob(id);
 };
+let pollTimer=null;
+function pollJob(id){
+  clearInterval(pollTimer);
+  const tick=async()=>{
+    try{
+      const r=await fetch(API()+`/api/jobs/${id}`,{headers:HDR()});
+      if(r.status===404){clearInterval(pollTimer);
+        $("status").textContent="上次任务 "+id+" 在后端已不存在（磁盘被清空？），点开始复刻可重提";return}
+      const j=await r.json();
+      $("status").textContent="任务 "+id+" · "+({queued:"排队中…",rendering:"渲染中（串行队列，约数十秒）…",
+        done:"完成 ✅",failed:"失败："+(j.error||"")}[j.status]||j.status);
+      if(j.status==="done"){clearInterval(pollTimer);
+        $("v").src=API()+`/output/${id}/final.mp4`+TQ();$("v").style.display="block";
+        $("links").innerHTML=`<a href="${API()}/output/${id}/final.mp4${TQ()}" download>下载 MP4</a>`+
+          `<a href="${API()}/output/${id}/project.html${TQ()}" target="_blank">可编辑工程</a>`+
+          `<a href="${API()}/output/${id}/storyboard.json${TQ()}" target="_blank">分镜 JSON</a>`}
+      if(j.status==="failed")clearInterval(pollTimer);
+    }catch(e){/* backend restarting: health loop shows the prompt, keep polling */}
+  };
+  tick(); pollTimer=setInterval(tick,1500);
+}
 
 // --- backend health / restart prompt / auto-reconnect ---
 let backendUp=null, healthTimer=null;
@@ -67,18 +78,37 @@ async function checkHealth(manual){
     const h=await r.json();
     if(backendUp===false) $("status").textContent="后端已恢复 ✅ 自动重连成功";
     backendUp=true;
-    $("health").innerHTML=`🟢 渲染后端在线（队列 ${h.queue}，任务 ${h.jobs}）<br><span style="opacity:.65;font-size:13px">免费主机重启/重新部署后任务记录会清空，成片请及时下载；本页会记住上次任务并自动续查。</span>`;
+    $("health").innerHTML=`🟢 渲染后端在线（队列 ${h.queue}，任务 ${h.jobs}${h.recovered_on_start?`，本次启动从磁盘恢复 ${h.recovered_on_start} 个`:""}）<br><span style="opacity:.65;font-size:13px">${h.persistent?"任务状态已落盘：后端重启后自动恢复，未完成的任务会重新排队渲染，本页也会自动续查上次任务。":"⚠️ 后端状态落盘失败"+(h.state_error?"（"+h.state_error+"）":"")+"，重启可能丢任务记录，成片请及时下载。"}</span>`;
     $("retry").style.display="none"; $("go").disabled=false;
   }catch(e){
     backendUp=false;
-    $("health").innerHTML=`🟠 渲染后端重启中 / 暂时离线<br><span style="opacity:.75;font-size:13px">免费主机可能正在重启或休眠唤醒中，本页每5秒自动重连；超过1分钟未恢复，请点「点击重连」，仍不行再到 Railway/InstaBox 控制台重启服务后回来。</span>`;
+    $("health").innerHTML=`🟠 渲染后端重启中 / 暂时离线<br><span style="opacity:.75;font-size:13px">后端可能正在重启或休眠唤醒中，本页每5秒自动重连；已提交的任务状态在后端磁盘上，恢复后会自动续查/续渲染。超过1分钟未恢复，请点「点击重连」，仍不行再到服务器控制台重启服务后回来。</span>`;
     $("retry").style.display="inline-block";
   }
 }
 $("retry").onclick=()=>{$("status").textContent="正在重连后端…";checkHealth(true)};
-$("api").onchange=()=>{localStorage.setItem("vr_api",API());checkHealth()};
-checkHealth(); healthTimer=setInterval(checkHealth,5000);
+// template select: full registry from /api/templates (219), legacy 3 as offline fallback
+async function loadTemplates(){
+  try{
+    const r=await fetch(API()+"/api/templates",{headers:HDR()});
+    if(!r.ok)return;
+    const {templates}=await r.json();
+    if(!Array.isArray(templates)||!templates.length)return;
+    const sel=$("tpl"),keep=sel.value;sel.innerHTML="";
+    const groups={};
+    templates.forEach(t=>{(groups[t.category_label||t.category]=groups[t.category_label||t.category]||[]).push(t)});
+    Object.entries(groups).forEach(([label,list])=>{
+      const og=document.createElement("optgroup");og.label=label+"（"+list.length+"）";
+      list.forEach(t=>{const o=document.createElement("option");
+        o.value=t.id;o.textContent=t.name;og.appendChild(o)});
+      sel.appendChild(og)});
+    if(templates.some(t=>t.id===keep))sel.value=keep;
+    $("tplN").textContent=templates.length;
+  }catch(e){/* backend offline: keep the 3 legacy options */}
+}
+$("api").onchange=()=>{localStorage.setItem("vr_api",API());checkHealth();loadTemplates()};
+checkHealth(); loadTemplates(); healthTimer=setInterval(checkHealth,5000);
 // resume last job after page reload / backend restart
 const lastJob=localStorage.getItem("vr_last_job");
-if(lastJob && API()!==null){ $("status").textContent="上次任务 "+lastJob+"（后端重启后记录可能已清空，点开始复刻可重提）"; }
+if(lastJob){ $("status").textContent="续查上次任务 "+lastJob+" …"; pollJob(lastJob); }
 </script>

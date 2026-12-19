@@ -1,0 +1,18 @@
+[Unit]
+Description=Viral Remake render server (serial queue, disk-persistent jobs)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/workspace/projects/viral-remake
+ExecStart=%h/workspace/projects/viral-remake/deploy/run-server.sh
+Environment=HOST=127.0.0.1
+Environment=PORT=8765
+# Environment=VR_TOKEN=change-me
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:%h/workspace/projects/viral-remake/data/server.log
+StandardError=append:%h/workspace/projects/viral-remake/data/server.log
+
+[Install]
+WantedBy=default.target
