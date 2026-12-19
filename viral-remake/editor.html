@@ -109,9 +109,9 @@ h3.sec:first-child{margin-top:2px}
 .blk.sel{border-color:var(--acc);box-shadow:0 0 0 2px rgba(245,158,11,.4),0 8px 22px rgba(0,0,0,.45);z-index:3}
 .blk.dragging{cursor:grabbing;z-index:6;opacity:.92;box-shadow:0 14px 34px rgba(0,0,0,.6)}
 .blk .in{padding:7px 11px;pointer-events:none}
-.blk .role{font-size:9.5px;font-weight:900;letter-spacing:.14em;opacity:.85}
+.blk .role{font-size:9.5px;font-weight:900;letter-spacing:.14em;opacity:.85;padding-right:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .blk .hl{font-weight:800;font-size:12.5px;line-height:1.35;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 6px rgba(0,0,0,.4)}
-.blk .du{position:absolute;right:8px;bottom:5px;font-size:10px;font-weight:800;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:5px;pointer-events:none}
+.blk .du{position:absolute;right:8px;top:5px;font-size:10px;font-weight:800;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:5px;pointer-events:none}
 .blk .edge{position:absolute;top:0;bottom:0;width:13px;cursor:ew-resize;z-index:4}
 .blk .edge.l{left:0}.blk .edge.r{right:0}
 .blk .edge::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:3px;height:26px;border-radius:2px;background:rgba(255,255,255,.55)}
@@ -152,7 +152,37 @@ input[type=color]{height:36px;padding:3px;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:190px;transform:translate(-50%,16px);background:#1e1e2e;border:1px solid var(--acc);color:#fff;padding:10px 20px;border-radius:99px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:99;box-shadow:0 14px 40px rgba(0,0,0,.55)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:1180px){main{grid-template-columns:248px minmax(0,1fr) 272px}}
-@media(max-width:900px){body{overflow:auto}main{display:block}aside{overflow:visible}#center{min-height:78vh}#phone{height:62vh}header{flex-wrap:wrap;height:auto;padding:10px}}
+@media(max-width:900px){
+  body{overflow:auto;height:auto;min-height:100%}
+  header{flex-wrap:wrap;height:auto;flex:0 0 auto;padding:10px 12px;gap:8px}
+  .hsp{display:none}
+  #topic{flex:1 1 150px;min-width:0;max-width:none}
+  header .hbtn{padding:6px 9px;font-size:12px}
+  #saveState{order:3}
+  main{display:flex;flex-direction:column;flex:0 0 auto}
+  #center{order:1;min-height:0}
+  #right{order:2;border-left:0;border-top:1px solid var(--line)}
+  #left{order:3;border-right:0;border-top:1px solid var(--line)}
+  aside{overflow:visible}
+  #stageWrap{flex-direction:column;gap:10px;padding:14px 12px 8px}
+  #phone{height:min(56vh,calc((100vw - 56px)*1.7778));max-width:100%}
+  #sceneNav{flex-direction:row;align-items:center}
+  #sceneNav button{width:40px;height:40px}
+  #transport{flex-wrap:wrap;gap:8px 10px;padding:4px 10px 12px}
+  #timeLabel{min-width:0}
+  #timeline{flex:0 0 auto}
+  #tlInner{min-width:600px}
+  #tlHead{flex-wrap:wrap}
+  #tlHead .hint{flex:1 1 100%;order:5}
+  #inspGrid,#tplGrid{max-height:68vh;overflow-y:auto;padding-right:2px}
+  #toast{bottom:24px;max-width:92vw;text-align:center}
+}
+@media(max-width:560px){
+  .logo small{display:none}
+  #tlHead .hint{display:none}
+  #tplGrid{grid-template-columns:repeat(3,1fr)}
+  .tgl{font-size:11px;gap:4px}
+}
 </style>
 </head>
 <body>
@@ -376,6 +406,8 @@ const starts=()=>{const a=[];let t=0;S.scenes.forEach(s=>{a.push(t);t+=s.duratio
 const sceneAt=t=>{const st=starts();let i=S.scenes.length-1;
   for(let k=0;k<S.scenes.length;k++)if(t<st[k]+S.scenes[k].duration){i=k;break}return i};
 const cur=()=>S.scenes[clamp(sel,0,S.scenes.length-1)];
+/* preview rest frame: entrance animations settle by ~0.9s; t=0.01 looks blank */
+const settled=()=>starts()[clamp(sel,0,S.scenes.length-1)]+Math.min(.9,(cur().duration||3)*.4);
 
 /* ---------- toast / history / autosave ---------- */
 let toastTimer=0;
@@ -563,7 +595,7 @@ $("playBtn").onclick=()=>setPlaying(!playing);
 $("toStart").onclick=()=>{playhead=0;sel=0;renderProps();renderLayers();markSelected();draw()};
 $("prevScene").onclick=()=>jumpScene(sel-1);
 $("nextScene").onclick=()=>jumpScene(sel+1);
-function jumpScene(i){sel=clamp(i,0,S.scenes.length-1);playhead=starts()[sel]+.01;
+function jumpScene(i){sel=clamp(i,0,S.scenes.length-1);playhead=settled();
   renderProps();renderLayers();markSelected();draw()}
 document.addEventListener("keydown",e=>{
   const tag=(e.target.tagName||"").toLowerCase();
@@ -617,7 +649,7 @@ function blkDown(ev,i,el){
     if(edge){ /* resize: right grows, left shrinks from the head */
       const d=edge==="r"?dx/pxPerSec:-dx/pxPerSec;
       S.scenes[i].duration=Math.round(clamp(startDur+d,1.2,9)*10)/10;
-      playhead=clamp(starts()[i]+.01,0,total()-.01);renderTimeline();syncDurUI();
+      playhead=settled();renderTimeline();syncDurUI();
     }else{ /* reorder drag: float the block, mark insertion point */
       el.classList.add("dragging");el.style.transform="translateX("+dx+"px)";
       const st=starts(),center=st[i]+S.scenes[i].duration/2+dx/pxPerSec;
@@ -633,7 +665,7 @@ function blkDown(ev,i,el){
     if(edge&&moved){pushHistoryAfter();autosave();renderTimeline();toast("场景 "+(i+1)+" 时长 "+S.scenes[i].duration.toFixed(1)+"s")}
     else if(!edge&&moved&&target!==i){pushHistory();
       const[sc]=S.scenes.splice(i,1);S.scenes.splice(target,0,sc);sel=target;
-      playhead=starts()[sel]+.01;renderAll();autosave();
+      playhead=settled();renderAll();autosave();
       toast("已移动到第 "+(target+1)+" 位")}
     else if(!moved){playhead=clamp(trackTime(e),0,total()-.01);sel=sceneAt(playhead);
       renderProps();renderLayers();markSelected();draw()}
@@ -663,15 +695,15 @@ $("phHandle").addEventListener("pointerdown",e=>{e.stopPropagation();scrubStart(
 /* scene add / duplicate / delete */
 $("addScene").onclick=()=>{pushHistory();const i=S.scenes.length%5;
   const sc=mkScene(i,"新场景标题，点右侧改文案","补充一句副标题",cur().template);
-  sc.accent=cur().accent;S.scenes.splice(sel+1,0,sc);sel++;playhead=starts()[sel]+.01;
+  sc.accent=cur().accent;S.scenes.splice(sel+1,0,sc);sel++;playhead=settled();
   renderAll();autosave();toast("已添加场景，共 "+S.scenes.length+" 个")};
 $("dupScene").onclick=()=>{pushHistory();
   const copy=JSON.parse(JSON.stringify(cur()));copy.id="s"+(++uid);
-  S.scenes.splice(sel+1,0,copy);sel++;playhead=starts()[sel]+.01;
+  S.scenes.splice(sel+1,0,copy);sel++;playhead=settled();
   renderAll();autosave();toast("已复制场景")};
 $("delScene").onclick=()=>{if(S.scenes.length<=1){toast("至少保留一个场景");return}
   pushHistory();S.scenes.splice(sel,1);sel=clamp(sel,0,S.scenes.length-1);
-  playhead=starts()[sel]+.01;renderAll();autosave();toast("已删除场景")};
+  playhead=settled();renderAll();autosave();toast("已删除场景")};
 
 /* ================================================================
    PROPERTIES PANEL
@@ -712,7 +744,7 @@ function renderProps(){
   $("pBgmVol").value=S.bgmVol;$("pBgmVolVal").textContent=S.bgmVol+"%";
   markSelected();markSwatches();
 }
-function ensurePreview(){if(sceneAt(playhead)!==sel)playhead=starts()[sel]+.01}
+function ensurePreview(){if(!playing&&(sceneAt(playhead)!==sel||playhead-starts()[sel]<Math.min(.9,(cur().duration||3)*.4)))playhead=settled()}
 function bindText(id,key){$(id).addEventListener("input",e=>{cur()[key]=e.target.value;
   ensurePreview();draw();autosave();
   if(key==="headline"){const blk=document.querySelectorAll(".blk")[sel];
@@ -730,7 +762,7 @@ $("pAccentHex").addEventListener("change",e=>{let v=e.target.value.trim();
 $("pFont").addEventListener("input",e=>{cur().fontScale=+e.target.value;
   $("pFontVal").textContent=e.target.value+"%";ensurePreview();draw();autosave()});
 $("pDur").addEventListener("input",e=>{cur().duration=+e.target.value;syncDurUI();
-  playhead=clamp(starts()[sel]+.01,0,total()-.01);renderTimeline();autosave()});
+  playhead=settled();renderTimeline();autosave()});
 $("pAnim").addEventListener("change",e=>{cur().anim=e.target.value;
   playhead=starts()[sel]+.01;draw();autosave()});
 $("pTrans").addEventListener("change",e=>{cur().transition=e.target.value;
@@ -810,7 +842,7 @@ function loadInspiration(x){
     sc.accent=x.accent;sc.duration=Math.round((x.dur+(i%2?.2:-.1))*10)/10;
     sc.subtitle=["先别划走，重点在后面","这正是大多数人卡住的地方","方法其实只有一步","效果可以当场验证","行动入口在评论区"][i];
     sc.caption=h;return sc});
-  S.topic=x.title;sel=0;playhead=.01;setPlaying(false);
+  S.topic=x.title;sel=0;playhead=settled();setPlaying(false);
   renderAll();autosave();toast("已载入结构："+x.title+"（文案可改）");
 }
 
@@ -946,12 +978,12 @@ async function submitJob(){
 ["dlHtml","dlHtml2"].forEach(id=>$(id).onclick=dlProject);
 ["submitJob","submitJob2"].forEach(id=>$(id).onclick=submitJob);
 $("undoBtn").onclick=undo;$("undoBtn").disabled=true;
-$("resetBtn").onclick=()=>{pushHistory();S=defaultState();sel=0;playhead=.01;
+$("resetBtn").onclick=()=>{pushHistory();S=defaultState();sel=0;playhead=settled();
   setPlaying(false);renderAll();autosave();toast("已恢复示例工程")};
 
 /* ---------- boot ---------- */
 function renderAll(){renderTimeline();renderProps();renderLayers();renderGallery();draw()}
-buildTemplateSelect();renderInsp();renderAll();playhead=.01;draw();
+buildTemplateSelect();renderInsp();playhead=settled();renderAll();
 </script>
 </body>
 </html>
