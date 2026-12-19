@@ -12,10 +12,11 @@ a{color:#fbbf24;margin-right:18px}
 </style>
 <main><h1>爆款复刻</h1>
 <p class="hint">复刻的是结构与节奏：钩子→痛点→转折→证据→行动。渲染在自有服务器串行队列完成，
-交付成片 + 可编辑 HTML 工程 + storyboard.json。Cloudflare 只托管这个页面，渲染不进 Workers。</p>
+动效排版+转场+卡拉OK字幕+配乐，交付成片 + 可编辑 HTML 工程 + storyboard.json。基座 HyperFrames(Apache-2.0)/Editly·Revideo(MIT)，本系统 MIT。Cloudflare 只托管这个页面，渲染不进 Workers。</p>
 <label>参考链接（可选，记录用）</label><input id="url" placeholder="抖音 / TikTok / YouTube 链接">
 <label>参考文案 / 转写文本（可选，粘贴后按其结构拆解）</label>
 <textarea id="ref" rows="4" placeholder="把参考视频的口播/字幕粘贴到这里"></textarea>
+<label>模板风格</label><select id="tpl" style="width:100%;box-sizing:border-box;padding:13px;background:#171724;color:#fff;border:1px solid #34344a;border-radius:12px;font-size:16px"><option value="neon">霓虹动效</option><option value="editorial">编辑杂志</option><option value="bold">黑黄大字</option></select>
 <label>我的主题 *</label><input id="topic" placeholder="例如：新品上市 / 门店活动 / 产品功能">
 <button id="go">开始复刻</button><div id="status"></div>
 <video id="v" controls playsinline></video><p id="links"></p></main>
@@ -26,7 +27,7 @@ $("go").onclick=async()=>{
   if(!$("topic").value.trim()){$("status").textContent="先填主题";return}
   $("status").textContent="排队中…";$("v").style.display="none";$("links").innerHTML="";
   const r=await fetch(API_BASE+"/api/jobs",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({topic:$("topic").value,reference:$("ref").value,url:$("url").value})});
+    body:JSON.stringify({topic:$("topic").value,reference:$("ref").value,url:$("url").value,template:$("tpl").value})});
   const {id}=await r.json();
   const timer=setInterval(async()=>{
     const j=await (await fetch(API_BASE+`/api/jobs/${id}`)).json();
